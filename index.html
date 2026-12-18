@@ -202,7 +202,7 @@ const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===
 const eur=v=>"€"+Math.round(v).toLocaleString("ru-RU").replace(/\u00a0|,/g," ");
 const pct=v=>(Math.round(v*10)/10).toString().replace(".",",")+"%";
 const priceOf=it=>Math.round(it.full*(1-(+it.disc||0)/100));
-const calc=it=>{const p=priceOf(it),gdE=p*(+it.gd||0)/100,res=it.o!=="sky"&&+it.fin>p?+it.fin-p:null;return{p,gdE,res,resP:res!=null&&p?res/p*100:null,pvE:p*(+it.pv||0)/100}};
+const calc=it=>{const p=priceOf(it),gdE=p*(+it.gd||0)/100,res=it.o!=="sky"&&+it.fin>p?+it.fin-p:null;const pvE=p*(+it.pv||0)/100;return{p,gdE,res,resP:res!=null&&p?res/p*100:null,pvE,mon:(p-pvE)/Math.max(1,+it.months||1)}};
 const unitLbl=it=>(it.share?it.share+" ":"")+(OBJ[it.o].kind==="house"?"№ ":"")+it.u;
 
 // Очередь по умолчанию: выгода → Sky Castle → Grand Life → максимальный доход → самый доступный вход → без платежей → ГД
@@ -222,7 +222,7 @@ function rows(it,m){
  const days=n=>`<span class="v">${esc(n)}</span><span class="u">${plural(+n,"день","дня","дней")}</span>`;
  const a=[R("Гарантированный доход",`<span class="c">${esc(it.gd)}%</span><span class="v">${eur(m.gdE)}</span>`),
   m.res==null?R("Доход от перепродажи",`<span class="u">от</span><span class="v">30%</span><span class="u">в год</span>`):R("Доход от перепродажи",`<span class="c">${pct(m.resP)}</span><span class="v">${eur(m.res)}</span>`)];
- if(S.pay==="inst"){a.push(R("Первый взнос",`<span class="c">${esc(it.pv)}%</span><span class="v">${eur(m.pvE)}</span>`));a.push(R("Остаток целиком",`<span class="u">через</span>${days0(it.months)}`))}
+ if(S.pay==="inst"){a.push(R("Первый взнос",`<span class="c">${esc(it.pv)}%</span><span class="v">${eur(m.pvE)}</span>`));a.push(it.promo?R("Остаток целиком",`<span class="u">через</span>${days0(it.months)}`):R("Ежемесячный платёж",`<span class="c">${esc(it.months)} мес.</span><span class="v">${eur(m.mon)}</span>`))}
  else{a.push(R("Отдых по программе RCI",days(it.rci)));a.push(R("Отдых по программе ITC",days(it.itc)))}
  return a.join('<div class="hr"></div>');
 }
@@ -305,6 +305,7 @@ function onEdit(e,commit){const box=e.target.closest(".obj");if(!box)return;cons
  if(t.dataset.chip){const c=t.dataset.chip;it.chips=t.checked?[...it.chips,c]:it.chips.filter(x=>x!==c);render();snap();return}
  const k=t.dataset.k;if(!k)return;let v=t.type==="checkbox"?t.checked:t.value;
  if(NUM.includes(k))v=+String(v).replace(/\s/g,"").replace(",",".")||0;if(k==="promo")v=!!v;
+ if(k==="promo"){it.promo=v;it.months=v?(it.o==="sky"?10:13):(dirOf(it).months||42);all();return}
  if(k==="o"){it.o=v;it.u="";it.share="";applyUnit(it,true);all();return}
  if(k==="u"||k==="share"){it[k]=v;applyUnit(it,true);all();return}
  it[k]=v;if(k==="manual"||k==="badge"){all();return}
