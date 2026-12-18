@@ -1,5 +1,5 @@
 /* Разбор прайса: из диапазонов таблицы цен — список юнитов по объектам и справочник условий.
-   Логика повторяет загрузку прайса в рабочем конструкторе, чтобы цены и доли совпадали один в один. */
+   Логика разбора совпадает с основным расчётом цен, чтобы цены и доли сходились один в один. */
 (function(){
 const NAME={aqua:"Aqua",fc:"Family Club",villas:"Villas",riviera:"Riviera",sky:"Sky Castle",gl:"Grand Life"};
 const toNum=v=>{const n=parseFloat(String(v??"").replace(/[^\d,.-]/g,"").replace(",","."));return isFinite(n)?n:0};
