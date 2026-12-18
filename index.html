@@ -22,6 +22,7 @@
 @media (prefers-color-scheme:dark){:root.proj-gl{--bg:#1a0709;--panel:#2a0c11;--ink:#f3e6e0;--mute:#bfa39c;--line:#45191f;--acc:#d4a86f;--acc-fg:#2a0c11;--field:#22090d;--field-ro:#301015;--warn:#e2b86f}}
 body,.box,input,select,button,.seg button,label,.sum{transition:background-color .45s ease,color .45s ease,border-color .45s ease}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--m);overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -71,9 +72,10 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
   <div class="box">
     <h1>Сравнение объектов</h1>
     <p class="sub" id="loadMsg"></p>
-    <div id="login" class="obj" hidden style="margin-top:10px"><label class="lbl">Код доступа<input id="lcode" autocomplete="off"></label><label class="lbl">Ваше имя<input id="lmgr" autocomplete="name"></label><button type="button" class="btn" id="loginBtn">Войти</button></div>
+    <div id="login" class="obj" hidden style="margin-top:10px"><label class="lbl">Код доступа<input id="lcode" autocomplete="off"></label><button type="button" class="btn" id="loginBtn">Войти</button><p class="note" id="codeNote" hidden>Код не подошёл. Уточните его у маркетинга.</p></div>
   </div>
-  <div class="box" style="display:grid;gap:12px">
+  <div class="box" id="setBox" style="display:grid;gap:12px">
+    <label class="lbl">Ваше имя — без него PDF не скачать<input id="mgr" placeholder="Имя и фамилия" autocomplete="name"></label>
     <div class="lbl">Условия оплаты (одинаковые для всех объектов)
       <div class="seg" id="paySeg"><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="full">100% оплата</button></div>
     </div>
@@ -82,7 +84,7 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
     <div class="grid2"><button type="button" class="ghost" id="add">+ Объект</button><span class="note" id="cnt"></span></div>
   </div>
   <div id="objs" style="display:grid;gap:14px"></div>
-  <div class="box">
+  <div class="box" id="pdfBox">
     <button type="button" class="btn" id="pdf">Скачать PDF</button>
     <p class="note" id="pdfMsg"></p>
   </div>
@@ -268,7 +270,7 @@ function hideOverflow(root){const w={};root.querySelectorAll(".chips").forEach(b
  [...box.children].forEach(c=>{c.style.visibility="";if(c.getBoundingClientRect().bottom>b.bottom+1){c.style.visibility="hidden";h++}});if(h)w[i]=h});return w}
 function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));$("frame").innerHTML=slideHTML();fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
  S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
- $("pdf").disabled=!S.deadline;$("pdfMsg").textContent=S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
+ const needMgr=API&&!MGR;$("pdf").disabled=!S.deadline||needMgr;$("pdfMsg").textContent=needMgr?"Укажите ваше имя — без него PDF не скачать.":S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
 
 const F=(i,k,l,v,x="")=>`<label class="lbl">${l}<input data-k="${k}" id="${k}${i}" value="${esc(v)}" ${x}></label>`;
 function panel(){
@@ -323,7 +325,7 @@ $("objs").addEventListener("change",e=>{if(e.target.tagName==="SELECT"||e.target
 addEventListener("resize",fit);
 
 $("pdf").addEventListener("click",async()=>{
- const msg=$("pdfMsg");if(!S.deadline)return;msg.textContent="Готовлю PDF…";
+ const msg=$("pdfMsg");if(!S.deadline||(API&&!MGR))return;msg.textContent="Готовлю PDF…";
  try{
   const dl=await window.claude?.use?.("downloads");
   const host=$("exportHost");host.innerHTML=slideHTML();const sl=host.firstElementChild;
@@ -358,15 +360,18 @@ const DIR_SNAPSHOT=[["Aqua","100%","10%","60","7"],["Family Club","100%","10%","
  ["Aqua","25%","10%","15","3"],["Family Club","25%","10%","15","3"],["Riviera","25%","10%","15","3"],["Villas","25%","10%","15","3"],["Sky Castle","25%","10%","15","3"],["Grand Life A","25%","8%","","3"],["Grand Life B","25%","8%","15","3"],
  ["Aqua","12,5%","10%","7","2"],["Family Club","12,5%","10%","7","2"],["Riviera","12,5%","10%","7","2"],["Villas","12,5%","10%","7","2"],["Sky Castle","12,5%","10%","7","2"],["Grand Life A","12,5%","8%","","2"],["Grand Life B","12,5%","8%","7","2"]];
 async function start(d){
- const st=$("loadMsg");if(API&&!CODE){st.textContent="Введите код доступа";showLogin();return}st.textContent="Загружаю цены…";
+ const st=$("loadMsg");if(API&&!CODE){st.textContent="";showLogin(true,false);return}st.textContent="Загружаю цены…";
  try{await loadPrices();st.textContent=PRICE_MONTH?`Цены на ${PRICE_MONTH.replace(".","/")}`:"";}
- catch(e){st.textContent=e.code==="access"?"Неверный код доступа.":"Не удалось загрузить цены. Попробуйте позже.";if(e.code==="access")showLogin();return}
+ catch(e){if(e.code==="access"){st.textContent="";showLogin(true,true);return}st.textContent="Не удалось загрузить цены. Попробуйте позже.";return}
  if(d&&d.items&&d.items.length&&d.items.every(x=>"full" in x&&unitOf(x)))S=d;else{S.items=defaults()}
  all();
 }
-function showLogin(){$("login").hidden=false}
-$("loginBtn")?.addEventListener("click",()=>{CODE=$("lcode").value.trim();MGR=$("lmgr").value.trim();try{localStorage.setItem("cmp:code",CODE);localStorage.setItem("cmp:mgr",MGR)}catch(e){}
- $("login").hidden=true;start(window.claude?.hot?.data)});
+// вход — как в конструкторе: код запоминается в браузере, окно входа только если кода нет или он не подошёл
+function showLogin(on,bad){$("login").hidden=!on;["setBox","objs","pdfBox"].forEach(id=>$(id).hidden=on);document.querySelector(".stage").hidden=on;$("codeNote").hidden=!bad;if(on)$("lcode").value=CODE}
+$("mgr").value=MGR;
+$("mgr").addEventListener("input",e=>{MGR=e.target.value.trim();try{localStorage.setItem("cmp:mgr",MGR)}catch(x){}if(S.items.length)render()});
+const doLogin=()=>{CODE=$("lcode").value.trim();try{localStorage.setItem("cmp:code",CODE)}catch(e){}showLogin(false);start(window.claude?.hot?.data)};
+$("loginBtn").addEventListener("click",doLogin);$("lcode").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
 </script>
