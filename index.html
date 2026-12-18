@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Сравнение объектов</title>
+<meta name="claude:search" content="Прототип сервиса, который собирает сравнительный слайд по 2–4 объектам недвижимости: карточки с фото, ценой, гарантированным доходом, доходом от перепродажи и условиями оплаты. Слева выбор объекта и юнита из списка и условия, справа живой предпросмотр слайда 16:9 и выгрузка в PDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Brygada 1918";src:url(fonts/Brygada-400.woff) format("woff");font-weight:400}
+@font-face{font-family:"Brygada 1918";src:url(fonts/Brygada-500.woff) format("woff");font-weight:500}
+@font-face{font-family:"Brygada 1918";src:url(fonts/Brygada-600.woff) format("woff");font-weight:600}
+@font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Medium.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Bold.woff2) format("woff2");font-weight:700}
+:root{color-scheme:light dark;--bg:light-dark(#eef2f3,#0c1b20);--panel:light-dark(#fff,#13262d);--ink:light-dark(#10232a,#e6eef0);--mute:light-dark(#5b6d73,#93a7ad);--line:light-dark(#d9e1e3,#25404a);--acc:#b1864b;--g:"Gotham Pro",Montserrat,Arial,sans-serif;--m:Manrope,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--m);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;padding:20px;align-items:start}
+@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h1{font-size:22px;margin:0 0 2px;line-height:1.15}
+.sub{color:var(--mute);font-size:13px;margin:0}
+.lbl{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.lbl input,.lbl select{height:40px;border:1px solid var(--line);border-radius:9px;background:transparent;padding:0 10px;font-size:15px;color:var(--ink)}
+.lbl select option{color:#10232a}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;height:40px;border:0;background:transparent;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.obj{display:grid;gap:10px}
+.objh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.objh b{font-size:15px}
+.ghost{border:1px solid var(--line);background:transparent;border-radius:9px;height:36px;padding:0 12px;cursor:pointer}
+.tog{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.tog input{width:18px;height:18px}
+.man{display:grid;gap:10px;border-left:3px solid var(--acc);padding-left:10px}
+.sum{font-size:13px;color:var(--mute);background:light-dark(#f4f6f7,#0f2026);border-radius:9px;padding:8px 10px}
+.chk{display:flex;flex-wrap:wrap;gap:6px}
+.chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-size:13px;cursor:pointer}
+.warn{color:#c0392b;font-size:13px;margin:0}
+.addc{display:flex;gap:8px}.addc input{flex:1;height:36px;border:1px solid var(--line);border-radius:9px;background:transparent;padding:0 10px;color:var(--ink)}
+.x{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:0 2px;color:var(--mute)}
+.btn{height:46px;border:0;border-radius:11px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12px;color:var(--mute);margin:6px 0 0}
+.stage{position:sticky;top:20px}
+.frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.frame>.slide{position:absolute;left:0;top:0;transform-origin:0 0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<div class="app">
+<div class="side">
+  <div class="box">
+    <h1>Сравнение объектов</h1>
+    <p class="sub" id="loadMsg"></p>
+    <div id="login" class="obj" hidden style="margin-top:10px"><label class="lbl">Код доступа<input id="lcode" autocomplete="off"></label><label class="lbl">Ваше имя<input id="lmgr" autocomplete="name"></label><button type="button" class="btn" id="loginBtn">Войти</button></div>
+  </div>
+  <div class="box" style="display:grid;gap:12px">
+    <div class="lbl">Условия оплаты (одинаковые для всех объектов)
+      <div class="seg" id="paySeg"><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="full">100% оплата</button></div>
+    </div>
+    <label class="lbl">Специальные условия действуют до (обязательно)<input type="date" id="deadline"></label>
+    <label class="lbl">Выделить объект (золотая рамка, ставится последним справа)<select id="hl"></select></label>
+    <div class="grid2"><button type="button" class="ghost" id="add">+ Объект</button><span class="note" id="cnt"></span></div>
+  </div>
+  <div id="objs" style="display:grid;gap:14px"></div>
+  <div class="box">
+    <button type="button" class="btn" id="pdf">Скачать PDF</button>
+    <p class="note" id="pdfMsg"></p>
+  </div>
+</div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+</div>
+
+<style>
+/* Слайд — по автолэйауту Figma «Для КП», 1920×1080 */
+.slide{width:1920px;height:1080px;position:relative;overflow:hidden;font-family:var(--g);font-weight:500;color:#fff;background:#0e2b35 url(img/bg_wgbg.jpg) center/cover no-repeat}
+.slide .ttl{position:absolute;left:80px;top:72px;font-size:40px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;line-height:1.2;white-space:nowrap}
+.slide .lg{position:absolute;left:1584px;top:80px;width:256px;height:auto}
+.slide .foot{position:absolute;left:0;right:0;top:1029px;text-align:center;font-size:20px;line-height:1.2}
+.cards{position:absolute;left:80px;top:147px;width:1760px;height:853px;display:flex;gap:40px}
+.cw{flex:1;position:relative}
+.glow{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}
+.glow i{position:absolute;display:block}
+.bd{position:relative;height:100%;padding:2px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.22) 45%,rgba(255,255,255,.08))}
+.hl .bd{padding:3px;background:linear-gradient(180deg,#e2c38c,#b1864b 50%,#d3af7d)}
+.card{position:relative;height:100%;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#06202a}
+.ph{position:relative;flex:none;height:400px;background-size:cover;background-position:center}
+.ph .sh{position:absolute;left:0;right:0;bottom:0;height:100px;background:linear-gradient(0deg,rgba(0,0,0,.6),rgba(0,0,0,0))}
+.ph .nm{position:absolute;left:20px;bottom:20px;font-size:25px;letter-spacing:1px;line-height:1.02;white-space:nowrap}
+.badge{position:absolute;top:-2px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 20px;font-size:20px;font-weight:400;line-height:1;
+ background:linear-gradient(180deg,#20424f,#112830);border:2px solid rgba(255,255,255,.45);border-top:0;border-radius:0 0 20px 20px;z-index:2}
+.n2 .badge{left:19px;transform:none}
+.gold{background-image:linear-gradient(90deg,rgba(0,0,0,.15),rgba(0,0,0,.15)),linear-gradient(270deg,#b1864b 0%,#d3af7d 24.5%,#b1864b 50.5%,#927041 75%,#d3af7d 100%)}
+.hl .badge{background-image:linear-gradient(270deg,#b1864b 0%,#d3af7d 24.5%,#b1864b 50.5%,#927041 75%,#d3af7d 100%)}
+.pr{flex:none;height:175px;padding:20px;background:#06202a;display:flex;flex-direction:column;gap:20px}
+.pr .p{display:flex;align-items:baseline;gap:10px;white-space:nowrap;line-height:1}
+.pr .p b{font-weight:500;font-size:50px;letter-spacing:2px;line-height:.75}
+.pr .p s{font-size:20px;letter-spacing:.8px;opacity:.8}
+.inf{display:grid;gap:10px}
+.ir{display:flex;gap:10px;height:35px}
+.ir span{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border-radius:10px;padding:0 10px;white-space:nowrap;font-size:15px;line-height:1}
+.ir i{font:500 15px var(--m);font-style:normal;opacity:.8}
+.ir b{font-weight:500;letter-spacing:.6px}
+.ir sup{font:400 10px var(--m);vertical-align:6px;margin-left:1px}
+.mt{flex:1;display:flex;flex-direction:column;gap:20px;padding:20px;background:linear-gradient(180deg,#20424f,#112830)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.rw{display:flex;align-items:baseline;justify-content:space-between;gap:10px;height:20px}
+.hr{height:1px;background:rgba(255,255,255,.2)}
+.rw .l{font:500 15px var(--m);opacity:.8;white-space:nowrap;line-height:1}
+.rw .r{display:flex;align-items:baseline;gap:10px;white-space:nowrap;line-height:1}
+.rw .c{align-self:center;background:rgba(255,255,255,.1);border-radius:5px;padding:5px;font-size:15px;letter-spacing:.6px;line-height:.75}
+.rw .v{font-size:25px;letter-spacing:1px;line-height:.75}
+.rw .u{font-size:15px;letter-spacing:.6px;text-transform:uppercase;line-height:.75}
+.chips{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;overflow:hidden}
+.chips span{border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:10px;font:500 14px/1 var(--m);color:#fff;white-space:nowrap}
+/* 2 и 3 карточки — по макетам Figma «Рассрочка 2/3 карточки» */
+.n2 .cards{top:165px;height:801px}.n3 .cards{top:148px;height:846px}
+.n2 .pr,.n3 .pr{height:130px}
+.n2 .ph .nm,.n3 .ph .nm{font-size:30px;letter-spacing:1.2px}
+.n2 .rows,.n3 .rows{gap:15px}.n2 .rw,.n3 .rw{height:21px}
+.n2 .rw .v,.n3 .rw .v{font-size:30px;letter-spacing:1.2px}
+.n2 .chips span,.n3 .chips span{font-size:15px}
+/* Grand Life (только юниты GL) — стиль, фон, логотип и шрифт Brygada 1918 как в КП Grand Life */
+.slide.gl{font-family:"Brygada 1918",Georgia,serif;background:#440012 url(img/gl_bg.jpg) 0 0/1920px 1080px no-repeat}
+.slide.gl .ttl{font-family:"Brygada 1918",Georgia,serif;font-weight:600;letter-spacing:.5px}
+.slide.gl .glflag{position:absolute;top:0;right:78px;width:141px;height:148px}
+.slide.gl .bd{background:linear-gradient(180deg,rgba(233,212,180,.9),rgba(233,212,180,.45))}
+.slide.gl .card{background:#fcf5e5}
+.slide.gl .badge{font-family:"Brygada 1918",Georgia,serif;font-weight:600;background:#e8cca3;color:#3d0a12;border-color:rgba(255,255,255,.5)}
+.slide.gl .hl .badge{color:#fff}
+.slide.gl .ph .nm{font-family:"Brygada 1918",Georgia,serif;font-weight:500;letter-spacing:.3px}
+.slide.gl .pr{background:#fcf5e5;color:#2d070d}
+.slide.gl .pr .p b{font-weight:500;letter-spacing:.5px}
+.slide.gl .ir span{background:rgba(61,10,18,.07)}
+.slide.gl .ir i,.slide.gl .rw .l{font-family:"Brygada 1918",Georgia,serif;font-weight:400}
+.slide.gl .mt{background:linear-gradient(180deg,#f6ead6,#efe0c6);color:#2d070d}
+.slide.gl .hr{background:rgba(120,72,40,.22)}
+.slide.gl .rw .c{background:rgba(61,10,18,.09)}
+.slide.gl .foot{color:#eadcca}
+</style>
+<div id="exportHost" style="position:fixed;left:-30000px;top:0" aria-hidden="true"></div>
+
+<script src="lib/html2canvas.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const OBJ={
+ aqua:{name:"Wyndham Grand Batumi Gonio. Aqua",nm:"Wyndham Grand<br>Batumi Gonio. Aqua",img:"img/aqua.jpg",kind:"room"},
+ fc:{name:"Wyndham Grand Batumi Gonio. Family Club",nm:"Wyndham Grand<br>Batumi Gonio. Family Club",img:"img/fc.jpg",kind:"room"},
+ riviera:{name:"Wyndham Grand Batumi Gonio. Riviera",nm:"Wyndham Grand<br>Batumi Gonio. Riviera",img:"img/riviera.jpg",kind:"house"},
+ villas:{name:"Wyndham Grand Batumi Gonio. Villas",nm:"Wyndham Grand<br>Batumi Gonio. Villas",img:"img/villas.jpg",kind:"house"},
+ sky:{name:"Wyndham Grand Batumi Gonio. Sky Castle",nm:"Wyndham Grand<br>Batumi Gonio. Sky Castle",img:"img/sky.jpg",kind:"room"},
+ gl:{name:"Grand Life. WorldHotels Luxury",nm:"Grand Life.<br>WorldHotels Luxury",img:"img/gl.jpg",kind:"room",gl:true}
+};
+// Прайс: в рабочей версии — с сервера (опубликованный прайс), в прототипе — снимок prices.json.
+let UNITS={aqua:[],fc:[],riviera:[],villas:[],sky:[],gl:[]},DIR={},PRICE_MONTH="";
+const SHK={"":"1000","1/2":"500","1/4":"250","1/8":"125"},SHL={"1000":"","500":"1/2","250":"1/4","125":"1/8"};
+const prodOf=it=>it.o==="gl"?"grand life "+(String(it.u).slice(-1)==="A"?"a":"b"):({aqua:"aqua",fc:"family club",riviera:"riviera",villas:"villas",sky:"sky castle"})[it.o];
+const dirOf=it=>DIR[prodOf(it)+"|"+(SHK[it.share]||"1000")]||{};
+// Стандартные дни ITC: из «Справочника», иначе по УТП
+const stdItc=it=>dirOf(it).itc||({"":OBJ[it.o].kind==="house"?9:7,"1/2":OBJ[it.o].kind==="house"?5:4,"1/4":3,"1/8":2})[it.share];
+const unitOf=it=>(UNITS[it.o]||[]).find(u=>u.id===it.u);
+// Какие части юнита можно продать: целиком — если юнит свободен, доли — если есть в прайсе
+const sharesOf=u=>!u?[]:Object.keys(u.shares||{}).filter(k=>u.shares[k].price>0&&(k!=="1000"||u.free&&!u.partsOnly)).concat(!u.shares?.["1000"]&&u.free&&u.price>0&&!u.partsOnly?["1000"]:[]).sort((a,b)=>b-a);
+const avail=o=>(UNITS[o]||[]).filter(u=>sharesOf(u).length);
+const CHIPS={promo:o=>o.months+" "+plural(o.months,"месяц","месяца","месяцев")+" без платежей",itc:o=>o.itc+" "+plural(o.itc,"день","дня","дней")+" отдыха по программе ITC",ai:o=>"All Inclusive и Ultra All Inclusive"};
+const CHIP_LBL={promo:"Месяцев без платежей",itc:"Дни ITC (если больше стандарта)",ai:"All Inclusive (WGBG)"};
+const BADGES=[["auto","Авто"],["benefit","Выгода €"],["maxinc","Максимальный доход"],["growth","Рост стоимости N%"],["unique","Уникальный объект"],["cheap","Самый доступный вход"],["gd","Гарантированная доходность N%"],["nopay","N месяцев без платежей"]];
+
+function mk(o,u,share,extra){const it={o,u,share:share||"",disc:0,pv:50,months:13,promo:true,badge:"auto",manual:false,chips:["promo","itc"],custom:[],...extra};applyUnit(it,true);return it}
+function applyUnit(it,resetTerms){
+ const L=avail(it.o);let x=L.find(v=>v.id===it.u)||L[0];if(!x){it.u="";it.cat="";it.area="";it.full=0;it.fin=0;it.floor="";it.room="";return}
+ it.u=x.id;const ks=sharesOf(x);if(!ks.includes(SHK[it.share]))it.share=SHL[ks[0]];
+ const sp=(x.shares||{})[SHK[it.share]]||{price:x.price,final:x.final};
+ it.cat=x.cat;it.area=x.area?String(x.area).replace(".",","):"";it.full=Math.round(sp.price);it.fin=Math.round(sp.final||0);
+ const p=parseRoom(x.id,OBJ[it.o].kind);it.floor=p.floor;it.room=p.room;
+ const d=dirOf(it);it.rci=d.rci||0;if(resetTerms!==false){it.gd=d.gd||10;it.itc=stdItc(it)}}
+function parseRoom(u,kind){const s=String(u).replace(/\D/g,"");if(kind==="house"||s.length<3)return{floor:"",room:s.replace(/^0+/,"")};
+ return s.length===3?{floor:s[0],room:String(+s.slice(1))}:{floor:String(+s.slice(0,2)),room:String(+s.slice(2))}}
+function firstOf(o,pref,share){const L=avail(o);return(L.find(u=>u.id===pref)||L[0]||{}).id}
+
+let S={pay:"inst",deadline:"",hl:-1,items:[]};
+const defaults=()=>[mk("aqua",firstOf("aqua"),"",{disc:3}),mk("riviera",firstOf("riviera")),mk("gl",firstOf("gl","204B")),mk("sky",firstOf("sky","612"),"1/2",{months:10})];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
+const eur=v=>"€"+Math.round(v).toLocaleString("ru-RU").replace(/\u00a0|,/g," ");
+const pct=v=>(Math.round(v*10)/10).toString().replace(".",",")+"%";
+const priceOf=it=>Math.round(it.full*(1-(+it.disc||0)/100));
+const calc=it=>{const p=priceOf(it),gdE=p*(+it.gd||0)/100,res=it.o!=="sky"&&+it.fin>p?+it.fin-p:null;return{p,gdE,res,resP:res!=null&&p?res/p*100:null,pvE:p*(+it.pv||0)/100}};
+const unitLbl=it=>(it.share?it.share+" ":"")+(OBJ[it.o].kind==="house"?"№ ":"")+it.u;
+
+// Очередь по умолчанию: выгода → Sky Castle → Grand Life → максимальный доход → самый доступный вход → без платежей → ГД
+function badges(){
+ const items=S.items,M=items.map(calc),out=items.map(()=>null);
+ const ben=i=>"Выгода "+eur(items[i].full-M[i].p),nopay=it=>it.months+" "+plural(it.months,"месяц","месяца","месяцев")+" без платежей";
+ items.forEach((it,i)=>{if(M[i].p<it.full)out[i]=ben(i)});
+ items.forEach((it,i)=>{if(out[i]!=null)return;if(it.o==="sky")out[i]="Уникальный объект";else if(it.o==="gl")out[i]="Рост стоимости "+Math.round(M[i].resP||0)+"%"});
+ let best=-1;items.forEach((it,i)=>{if(best<0||M[i].gdE>M[best].gdE)best=i});if(out[best]==null)out[best]="Максимальный доход";
+ let cheap=-1;items.forEach((it,i)=>{if(cheap<0||M[i].p<M[cheap].p)cheap=i});if(out[cheap]==null)out[cheap]="Самый доступный вход";
+ items.forEach((it,i)=>{if(out[i]==null)out[i]=S.pay==="inst"&&it.promo?nopay(it):"Гарантированная доходность "+it.gd+"%"});
+ return items.map((it,i)=>{const m=M[i];switch(it.badge){case"benefit":return m.p<it.full?ben(i):out[i];case"maxinc":return"Максимальный доход";case"growth":return"Рост стоимости "+Math.round(m.resP||30)+"%";case"unique":return"Уникальный объект";
+  case"cheap":return"Самый доступный вход";case"gd":return"Гарантированная доходность "+it.gd+"%";case"nopay":return it.months+" "+plural(it.months,"месяц","месяца","месяцев")+" без платежей";default:return out[i]}});
+}
+const R=(l,r)=>`<div class="rw"><span class="l">${l}</span><span class="r">${r}</span></div>`;
+function rows(it,m){
+ const days=n=>`<span class="v">${esc(n)}</span><span class="u">${plural(+n,"день","дня","дней")}</span>`;
+ const a=[R("Гарантированный доход",`<span class="c">${esc(it.gd)}%</span><span class="v">${eur(m.gdE)}</span>`),
+  m.res==null?R("Доход от перепродажи",`<span class="u">от</span><span class="v">30%</span><span class="u">в год</span>`):R("Доход от перепродажи",`<span class="c">${pct(m.resP)}</span><span class="v">${eur(m.res)}</span>`)];
+ if(S.pay==="inst"){a.push(R("Первый взнос",`<span class="c">${esc(it.pv)}%</span><span class="v">${eur(m.pvE)}</span>`));a.push(R("Остаток целиком",`<span class="u">через</span>${days0(it.months)}`))}
+ else{a.push(R("Отдых по программе RCI",days(it.rci)));a.push(R("Отдых по программе ITC",days(it.itc)))}
+ return a.join('<div class="hr"></div>');
+}
+const days0=n=>`<span class="v">${esc(n)}</span><span class="u">${plural(+n,"месяц","месяца","месяцев")}</span>`;
+function chipList(it){return it.chips.filter(c=>CHIPS[c]&&!(c==="promo"&&(S.pay!=="inst"||!it.promo))&&!(c==="itc"&&!(+it.itc>stdItc(it)))).map(c=>CHIPS[c](it)).concat((it.custom||[]).filter(Boolean))}
+
+function infoRows(it,n){
+ const a=[`<span><i>${esc(it.cat)}</i></span>`,it.area?`<span><i>площадь:</i><b>${esc(it.area)} м<sup>2</sup></b></span>`:""].filter(Boolean);
+ const fl=it.floor?`<span><i>этаж:</i><b>${esc(it.floor)}</b></span>`:"",rm=it.room?`<span><i>номер:</i><b>${esc(it.room)}</b></span>`:"",sh=it.share?`<span><i>часть:</i><b>${esc(it.share)}</b></span>`:"";
+ const b=[fl,rm,sh].filter(Boolean);
+ if(n===4)return`<div class="ir">${a.join("")}</div><div class="ir">${b.join("")}</div>`;
+ const c=[rm,fl,sh].filter(Boolean); // в макетах на 2–3 карточки: номер, затем этаж
+ return`<div class="ir">${a.join("")}${c.join("")}</div>`;
+}
+function slideHTML(){
+ const n=S.items.length,B=badges(),allGL=S.items.every(i=>OBJ[i.o].gl);
+ let order=S.items.map((_,i)=>i);if(S.hl>=0&&S.hl<n){order=order.filter(i=>i!==S.hl);order.push(S.hl)}
+ const dl=S.deadline?S.deadline.split("-").reverse().join("."):"__.__.____";
+ const cards=order.map(i=>{const it=S.items[i],m=calc(it),o=OBJ[it.o],hl=i===S.hl;
+  return`<div class="cw${hl?" hl":""}" data-i="${i}">${hl?glowHTML():""}<div class="bd"><div class="card">
+   <div class="ph" style="background-image:url('${o.img}')"><div class="sh"></div><div class="badge">${esc(B[i])}</div><div class="nm">${o.nm}</div></div>
+   <div class="pr"><div class="p"><b>${eur(m.p)}</b>${m.p<it.full?`<s>${eur(it.full)}</s>`:""}</div><div class="inf">${infoRows(it,n)}</div></div>
+   <div class="mt"><div class="rows">${rows(it,m)}</div><div class="chips">${chipList(it).map(c=>`<span class="gold">${esc(c)}</span>`).join("")}</div></div>
+  </div></div></div>`}).join("");
+ return`<div class="slide n${n}${allGL?" gl":""}">
+  <div class="ttl">Персональная подборка - Условия подобраны под вас</div>
+  ${allGL?'<img class="glflag" src="img/gl_flag.svg" alt="WorldHotels Luxury">':'<img class="lg" src="img/wg_logo.png" alt="Wyndham Grand Batumi Gonio">'}
+  <div class="cards">${cards}</div>
+  <div class="foot">Специальные условия действуют только до ${esc(dl)}</div></div>`;
+}
+
+const GLOW=Array.from({length:10},(_,k)=>{const d=4+k*4;return`<i style="top:-${d}px;left:-${d}px;right:-${d}px;bottom:-${d}px;border-radius:${20+d}px;background:rgba(255,206,150,${(0.05*(1-k/10)).toFixed(3)})"></i>`}).join("");
+const glowHTML=()=>`<div class="glow">${GLOW}</div>`;
+function fit(){const f=$("frame"),s=f.firstElementChild;if(s)s.style.transform=`scale(${f.clientWidth/1920})`}
+function hideOverflow(root){const w={};root.querySelectorAll(".chips").forEach(box=>{const i=+box.closest(".cw").dataset.i,b=box.getBoundingClientRect();let h=0;
+ [...box.children].forEach(c=>{c.style.visibility="";if(c.getBoundingClientRect().bottom>b.bottom+1){c.style.visibility="hidden";h++}});if(h)w[i]=h});return w}
+function render(){$("frame").innerHTML=slideHTML();fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
+ S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
+ $("pdf").disabled=!S.deadline;$("pdfMsg").textContent=S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
+
+const F=(i,k,l,v,x="")=>`<label class="lbl">${l}<input data-k="${k}" id="${k}${i}" value="${esc(v)}" ${x}></label>`;
+function panel(){
+ const n=S.items.length;$("cnt").textContent=`Объектов: ${n} из 4`;$("add").disabled=n>=4;
+ [...$("paySeg").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.pay));
+ $("deadline").value=S.deadline;
+ $("hl").innerHTML=`<option value="-1">Не выделять</option>`+S.items.map((it,i)=>`<option value="${i}"${i===S.hl?" selected":""}>${esc(OBJ[it.o].name.replace("Wyndham Grand Batumi Gonio. ",""))} · ${esc(unitLbl(it))}</option>`).join("");
+ $("objs").innerHTML=S.items.map((it,i)=>{const m=calc(it);return`<div class="box obj" data-i="${i}">
+  <div class="objh"><b>Объект ${i+1}</b>${n>2?`<button type="button" class="ghost" data-del="${i}">Убрать</button>`:""}</div>
+  <label class="lbl">Объект<select data-k="o" id="o${i}">${Object.entries(OBJ).map(([k,v])=>`<option value="${k}"${k===it.o?" selected":""}>${esc(v.name)}</option>`).join("")}</select></label>
+  <div class="grid2"><label class="lbl">Юнит<select data-k="u" id="u${i}">${avail(it.o).map(x=>`<option value="${esc(x.id)}"${x.id===it.u?" selected":""}>${esc(x.id)}${x.cat?" · "+esc(x.cat):""}${x.area?" · "+esc(String(x.area).replace(".",","))+" м²":""}${x.res?" · резерв":""}</option>`).join("")}</select></label>
+   <label class="lbl">Часть<select data-k="share" id="share${i}">${sharesOf(unitOf(it)).map(k=>SHL[k]).map(v=>`<option value="${v}"${v===it.share?" selected":""}>${v||"целый"}</option>`).join("")}</select></label></div>
+  <p class="sum">${esc(it.cat)} · ${esc(it.area)} м²${it.floor?` · этаж ${esc(it.floor)}`:""} · номер ${esc(it.room)} · ${eur(it.full)}${it.fin?` · на окончание ${eur(it.fin)}`:""}</p>
+  <label class="tog"><input type="checkbox" data-k="manual" id="manual${i}" ${it.manual?"checked":""}>Все цифры вручную</label>
+  ${it.manual?`<div class="man"><div class="grid2">${F(i,"cat","Категория",it.cat)}${F(i,"area","Площадь, м²",it.area)}</div>
+   <div class="grid2">${F(i,"floor","Этаж",it.floor)}${F(i,"room","Номер",it.room)}</div>
+   <div class="grid2">${F(i,"full","Цена, €",it.full,'inputmode="numeric"')}${F(i,"fin","Цена на окончание, €",it.fin||"",'inputmode="numeric"'+(it.o==="sky"?' disabled placeholder="у Sky Castle — от 30% в год"':""))}</div>
+   <div class="grid2">${F(i,"rci","Дни RCI",it.rci,'inputmode="numeric"')}<span></span></div></div>`:""}
+  <div class="grid2">${F(i,"disc","Скидка, %",it.disc||"",'inputmode="decimal" placeholder="0"')}${F(i,"gd","ГД, %",it.gd,'inputmode="decimal"')}</div>
+  ${S.pay==="inst"?`<div class="grid3">${F(i,"pv","Взнос, %",it.pv,'inputmode="decimal"')}${F(i,"months","Остаток, мес",it.months,'inputmode="numeric"')}<label class="lbl">Каникулы<select data-k="promo" id="promo${i}"><option value="1"${it.promo?" selected":""}>да</option><option value=""${it.promo?"":" selected"}>нет</option></select></label></div>`:""}
+  <div class="grid2">${F(i,"itc","Дни ITC",it.itc,'inputmode="numeric"')}<span class="note" style="align-self:end">стандарт: ${stdItc(it)}</span></div>
+  <label class="lbl">Бейдж сверху<select data-k="badge" id="badge${i}">${BADGES.map(([v,t])=>`<option value="${v}"${v===it.badge?" selected":""}>${t}</option>`).join("")}</select></label>
+  <div class="lbl">Преимущества (черновые)<div class="chk">${Object.keys(CHIPS).map(c=>`<label><input type="checkbox" data-chip="${c}" id="chip${c}${i}" ${it.chips.includes(c)?"checked":""}>${CHIP_LBL[c]}</label>`).join("")}${(it.custom||[]).map((t,j)=>`<label>${esc(t)} <button type="button" class="x" data-rmc="${j}" aria-label="Убрать">×</button></label>`).join("")}</div></div>
+  <div class="addc"><input id="cust${i}" placeholder="Своё преимущество" maxlength="60"><button type="button" class="ghost" data-addc="${i}">Добавить</button></div>
+  <p class="warn" id="w${i}"></p>
+ </div>`}).join("");
+}
+function all(){panel();render();snap()}
+function snap(){try{window.claude?.hot?.snapshot(()=>S)}catch(e){}}
+
+$("paySeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pay=b.dataset.v;all()});
+$("deadline").addEventListener("input",e=>{S.deadline=e.target.value;render();snap()});
+$("hl").addEventListener("change",e=>{S.hl=+e.target.value;render();snap()});
+$("add").addEventListener("click",()=>{if(S.items.length>=4)return;S.items.push(mk("fc",firstOf("fc")));all()});
+$("objs").addEventListener("click",e=>{
+ const ad=e.target.closest("[data-addc]");if(ad){const i=+ad.dataset.addc,inp=$("cust"+i),t=inp.value.trim();if(t){(S.items[i].custom??=[]).push(t);all();$("cust"+i)?.focus()}return}
+ const rm=e.target.closest("[data-rmc]");if(rm){const it=S.items[+rm.closest(".obj").dataset.i];it.custom.splice(+rm.dataset.rmc,1);all();return}
+ const d=e.target.closest("[data-del]");if(!d)return;const i=+d.dataset.del;S.items.splice(i,1);if(S.hl===i)S.hl=-1;else if(S.hl>i)S.hl--;all()});
+const NUM=["full","fin","disc","gd","pv","months","rci","itc"];
+function onEdit(e,commit){const box=e.target.closest(".obj");if(!box)return;const it=S.items[+box.dataset.i],t=e.target;
+ if(t.dataset.chip){const c=t.dataset.chip;it.chips=t.checked?[...it.chips,c]:it.chips.filter(x=>x!==c);render();snap();return}
+ const k=t.dataset.k;if(!k)return;let v=t.type==="checkbox"?t.checked:t.value;
+ if(NUM.includes(k))v=+String(v).replace(/\s/g,"").replace(",",".")||0;if(k==="promo")v=!!v;
+ if(k==="o"){it.o=v;it.u="";it.share="";applyUnit(it,true);all();return}
+ if(k==="u"||k==="share"){it[k]=v;applyUnit(it,true);all();return}
+ it[k]=v;if(k==="manual"||k==="badge"){all();return}
+ if(commit)panel();render();snap()}
+$("objs").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id?.startsWith("cust")){e.preventDefault();$("objs").querySelector(`[data-addc="${e.target.id.slice(4)}"]`).click()}});
+$("objs").addEventListener("input",e=>{if(e.target.id?.startsWith("cust"))return;if(e.target.tagName!=="SELECT"&&e.target.type!=="checkbox")onEdit(e,false)});
+$("objs").addEventListener("change",e=>{if(e.target.tagName==="SELECT"||e.target.type==="checkbox")onEdit(e,true);else if(!e.target.id?.startsWith("cust")){const fo=e.target.id;panel();$(fo)?.focus()}});
+addEventListener("resize",fit);
+
+$("pdf").addEventListener("click",async()=>{
+ const msg=$("pdfMsg");if(!S.deadline)return;msg.textContent="Готовлю PDF…";
+ try{
+  const dl=await window.claude?.use?.("downloads");
+  const host=$("exportHost");host.innerHTML=slideHTML();const sl=host.firstElementChild;
+  await document.fonts.ready;await Promise.all([...sl.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+  await new Promise(r=>requestAnimationFrame(r));hideOverflow(sl);
+  const cv=await html2canvas(sl,{scale:2,backgroundColor:"#0e2b35",logging:false});host.innerHTML="";
+  const pdf=new jspdf.jsPDF({orientation:"landscape",unit:"px",format:[1920,1080],hotfixes:["px_scaling"]});
+  pdf.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,1920,1080);
+  const blob=pdf.output("blob"),name="Персональная подборка "+S.deadline.split("-").reverse().join(".")+".pdf";
+  if(API){const B=badges();call("cmpLog",[CODE,{manager:MGR,pay:S.pay==="inst"?"рассрочка":"100%",count:S.items.length,units:S.items.map(it=>OBJ[it.o].name.replace("Wyndham Grand Batumi Gonio. ","")+" "+unitLbl(it)).join("; "),highlight:S.hl>=0?unitLbl(S.items[S.hl]):"",deadline:S.deadline,badges:B.join("; "),custom:S.items.flatMap(it=>it.custom||[]).join("; ")}]).catch(()=>{})}
+  if(dl){await dl.save({filename:name,data:blob});msg.textContent="PDF сохранён."}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();msg.textContent="Если загрузка не началась, откройте страницу в браузере."}
+ }catch(e){msg.textContent=e&&e.code==="declined"?"Сохранение отменено.":"Не удалось сохранить PDF: "+(e&&e.message||e)}
+});
+
+/* ---------- загрузка прайса ---------- */
+const API=window.CMP_API||"";let CODE="",MGR="";
+try{CODE=localStorage.getItem("cmp:code")||"";MGR=localStorage.getItem("cmp:mgr")||""}catch(e){}
+async function call(fn,args){const r=await fetch(API,{method:"POST",body:JSON.stringify({fn,args})}).then(r=>r.json());
+ if(!r.ok)throw Object.assign(new Error(r.error),{code:/ACCESS_/.test(r.error)?"access":"server"});return r.result}
+async function loadPrices(){
+ let ranges,month;
+ if(API){const d=await call("cmpData",[CODE]);ranges=d.ranges;month=d.month}
+ else{ranges=await fetch("prices.json").then(r=>r.json());month=PRICE.monthOf(ranges["'Справочник'!Q2"])}
+ const RG=PRICE.ranges(month),R={};for(const k in RG)R[k]=ranges[RG[k]]||[];
+ R.dir=ranges["'Справочник'!B2:H60"]||DIR_SNAPSHOT;
+ const r=PRICE.parse(R);UNITS=r.UNITS;DIR=r.DIR;PRICE_MONTH=month;
+}
+// Справочник на 12.2026 — на случай, если в снимке его нет
+const DIR_SNAPSHOT=[["Aqua","100%","10%","60","7"],["Family Club","100%","10%","60","7"],["Riviera","100%","11%","60","9"],["Villas","100%","11%","60","9"],["Sky Castle","100%","10%","60","7"],["Grand Life A","100%","8%","14","7"],["Grand Life B","100%","8%","60","7"],
+ ["Aqua","50%","10%","30","4"],["Family Club","50%","10%","30","4"],["Riviera","50%","11%","30","5"],["Villas","50%","11%","30","5"],["Sky Castle","50%","10%","30","4"],["Grand Life A","50%","8%","7","4"],["Grand Life B","50%","8%","30","4"],
+ ["Aqua","25%","10%","15","3"],["Family Club","25%","10%","15","3"],["Riviera","25%","10%","15","3"],["Villas","25%","10%","15","3"],["Sky Castle","25%","10%","15","3"],["Grand Life A","25%","8%","","3"],["Grand Life B","25%","8%","15","3"],
+ ["Aqua","12,5%","10%","7","2"],["Family Club","12,5%","10%","7","2"],["Riviera","12,5%","10%","7","2"],["Villas","12,5%","10%","7","2"],["Sky Castle","12,5%","10%","7","2"],["Grand Life A","12,5%","8%","","2"],["Grand Life B","12,5%","8%","7","2"]];
+async function start(d){
+ const st=$("loadMsg");if(API&&!CODE){st.textContent="Введите код доступа";showLogin();return}st.textContent="Загружаю цены…";
+ try{await loadPrices();st.textContent=PRICE_MONTH?`Цены на ${PRICE_MONTH.replace(".","/")}`:"";}
+ catch(e){st.textContent=e.code==="access"?"Неверный код доступа.":"Не удалось загрузить цены. Попробуйте позже.";if(e.code==="access")showLogin();return}
+ if(d&&d.items&&d.items.length&&d.items.every(x=>"full" in x&&unitOf(x)))S=d;else{S.items=defaults()}
+ all();
+}
+function showLogin(){$("login").hidden=false}
+$("loginBtn")?.addEventListener("click",()=>{CODE=$("lcode").value.trim();MGR=$("lmgr").value.trim();try{localStorage.setItem("cmp:code",CODE);localStorage.setItem("cmp:mgr",MGR)}catch(e){}
+ $("login").hidden=true;start(window.claude?.hot?.data)});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
