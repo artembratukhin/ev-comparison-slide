@@ -115,8 +115,9 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .hl .badge{background-image:linear-gradient(270deg,#b1864b 0%,#d3af7d 24.5%,#b1864b 50.5%,#927041 75%,#d3af7d 100%)}
 .pr{flex:none;height:175px;padding:20px;background:#06202a;display:flex;flex-direction:column;gap:20px}
 .pr .p{display:flex;align-items:baseline;gap:10px;white-space:nowrap;line-height:1}
-.pr .p b{font-weight:500;font-size:50px;letter-spacing:2px;line-height:.75}
-.pr .p s{font-size:20px;letter-spacing:.8px;opacity:.8}
+.pr .p>*{flex:none}
+.pr .p b{font-weight:500;font-size:calc(50px*var(--pk,1));letter-spacing:2px;line-height:.75}
+.pr .p s{font-size:calc(20px*var(--pk,1));letter-spacing:.8px;opacity:.8}
 .inf{display:grid;gap:10px}
 .ir{display:flex;gap:10px;height:35px}
 .ir span{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border-radius:10px;padding:0 10px;white-space:nowrap;font-size:15px;line-height:1}
@@ -268,7 +269,12 @@ const glowHTML=()=>`<div class="glow">${GLOW}</div>`;
 function fit(){const f=$("frame"),s=f.firstElementChild;if(s)s.style.transform=`scale(${f.clientWidth/1920})`}
 function hideOverflow(root){const w={};root.querySelectorAll(".chips").forEach(box=>{const i=+box.closest(".cw").dataset.i,b=box.getBoundingClientRect();let h=0;
  [...box.children].forEach(c=>{c.style.visibility="";if(c.getBoundingClientRect().bottom>b.bottom+1){c.style.visibility="hidden";h++}});if(h)w[i]=h});return w}
-function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));$("frame").innerHTML=slideHTML();fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
+// если цена не помещается в карточку — цены на всех карточках уменьшаются в одной пропорции
+function fitPrices(root){const sl=root.querySelector(".slide");if(!sl)return;sl.style.setProperty("--pk","1");let k=1;
+ sl.querySelectorAll(".pr").forEach(pr=>{const p=pr.querySelector(".p"),cs=getComputedStyle(pr),av=pr.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-4;
+  const need=[...p.children].reduce((a,c)=>a+c.offsetWidth,0)+parseFloat(getComputedStyle(p).columnGap||0)*(p.children.length-1);if(need>av)k=Math.min(k,av/need)});
+ sl.style.setProperty("--pk",k.toFixed(4))}
+function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));$("frame").innerHTML=slideHTML();fitPrices($("frame"));fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
  S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
  const needMgr=API&&!MGR;$("pdf").disabled=!S.deadline||needMgr;$("pdfMsg").textContent=needMgr?"Укажите ваше имя — без него PDF не скачать.":S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
 
@@ -328,9 +334,9 @@ $("pdf").addEventListener("click",async()=>{
  const msg=$("pdfMsg");if(!S.deadline||(API&&!MGR))return;msg.textContent="Готовлю PDF…";
  try{
   const dl=await window.claude?.use?.("downloads");
-  const host=$("exportHost");host.innerHTML=slideHTML();const sl=host.firstElementChild;
+  const host=$("exportHost");host.innerHTML=slideHTML();fitPrices(host);const sl=host.firstElementChild;
   await document.fonts.ready;await Promise.all([...sl.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
-  await new Promise(r=>requestAnimationFrame(r));hideOverflow(sl);
+  fitPrices(host);await new Promise(r=>requestAnimationFrame(r));hideOverflow(sl);
   const cv=await html2canvas(sl,{scale:2,backgroundColor:"#0e2b35",logging:false});host.innerHTML="";
   const pdf=new jspdf.jsPDF({orientation:"landscape",unit:"px",format:[1920,1080],hotfixes:["px_scaling"]});
   pdf.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,1920,1080);
@@ -372,6 +378,7 @@ $("mgr").value=MGR;
 $("mgr").addEventListener("input",e=>{MGR=e.target.value.trim();try{localStorage.setItem("cmp:mgr",MGR)}catch(x){}if(S.items.length)render()});
 const doLogin=()=>{CODE=$("lcode").value.trim();try{localStorage.setItem("cmp:code",CODE)}catch(e){}showLogin(false);start(window.claude?.hot?.data)};
 $("loginBtn").addEventListener("click",doLogin);$("lcode").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
+document.fonts?.ready.then(()=>{if(S.items.length)render()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
 </script>
