@@ -15,8 +15,12 @@
 @font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Regular.woff2) format("woff2");font-weight:400}
 @font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Medium.woff2) format("woff2");font-weight:500}
 @font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Bold.woff2) format("woff2");font-weight:700}
-:root{color-scheme:light dark;--bg:light-dark(#eef2f3,#0c1b20);--panel:light-dark(#fff,#13262d);--ink:light-dark(#10232a,#e6eef0);--mute:light-dark(#5b6d73,#93a7ad);--line:light-dark(#d9e1e3,#25404a);--acc:#b1864b;--g:"Gotham Pro",Montserrat,Arial,sans-serif;--m:Manrope,Arial,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f4f6f6;--panel:#fff;--ink:#13262b;--mute:#5d6f73;--line:#d9e1e2;--acc:#1c4a54;--acc-fg:#fff;--field:#f9fbfb;--field-ro:#eef2f2;--warn:#9a6a1e;--g:"Gotham Pro",Montserrat,Arial,sans-serif;--m:Manrope,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1a1d;--panel:#132428;--ink:#e4eeef;--mute:#97abae;--line:#24393e;--acc:#6fb3c0;--acc-fg:#0b1a1d;--field:#0f1f23;--field-ro:#18292d;--warn:#e2b86f}}
+/* Grand Life: интерфейс в бордово-кремовых тонах, как в конструкторе */
+:root.proj-gl{--bg:#f7f1ea;--panel:#fffaf4;--ink:#2b0a12;--mute:#7a5a55;--line:#ead9c6;--acc:#6b0f24;--acc-fg:#fff;--field:#fdf8f2;--field-ro:#f3e8dc;--warn:#8a5a1e}
+@media (prefers-color-scheme:dark){:root.proj-gl{--bg:#1a0709;--panel:#2a0c11;--ink:#f3e6e0;--mute:#bfa39c;--line:#45191f;--acc:#d4a86f;--acc-fg:#2a0c11;--field:#22090d;--field-ro:#301015;--warn:#e2b86f}}
+body,.box,input,select,button,.seg button,label,.sum{transition:background-color .45s ease,color .45s ease,border-color .45s ease}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--m);overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
@@ -28,31 +32,33 @@ button,input,select{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;padding:20px;align-items:start}
 @media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr)}}
 .side{display:grid;gap:14px}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .sub{color:var(--mute);font-size:13px;margin:0}
 .lbl{font-size:13px;color:var(--mute);display:grid;gap:4px}
-.lbl input,.lbl select{height:40px;border:1px solid var(--line);border-radius:9px;background:transparent;padding:0 10px;font-size:15px;color:var(--ink)}
-.lbl select option{color:#10232a}
+.lbl input,.lbl select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;font-size:14px;color:var(--ink)}
+.lbl input[readonly]{background:var(--field-ro);color:var(--mute)}
+.lbl select option{background:var(--panel);color:var(--ink)}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{flex:1;height:40px;border:0;background:transparent;cursor:pointer;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.seg button{flex:1;height:38px;border:0;background:var(--field);cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-fg);font-weight:600}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .obj{display:grid;gap:10px}
 .objh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .objh b{font-size:15px}
-.ghost{border:1px solid var(--line);background:transparent;border-radius:9px;height:36px;padding:0 12px;cursor:pointer}
+.ghost{border:1px solid var(--acc);background:transparent;border-radius:8px;height:36px;padding:0 12px;cursor:pointer;font-size:13px}
 .tog{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
-.tog input{width:18px;height:18px}
+.tog input{width:18px;height:18px;accent-color:var(--acc)}
 .man{display:grid;gap:10px;border-left:3px solid var(--acc);padding-left:10px}
-.sum{font-size:13px;color:var(--mute);background:light-dark(#f4f6f7,#0f2026);border-radius:9px;padding:8px 10px}
+.sum{font-size:13px;color:var(--mute);background:var(--field-ro);border-radius:8px;padding:8px 10px}
 .chk{display:flex;flex-wrap:wrap;gap:6px}
-.chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-size:13px;cursor:pointer}
-.warn{color:#c0392b;font-size:13px;margin:0}
-.addc{display:flex;gap:8px}.addc input{flex:1;height:36px;border:1px solid var(--line);border-radius:9px;background:transparent;padding:0 10px;color:var(--ink)}
+.chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-size:13px;cursor:pointer;background:var(--field)}
+.chk input{accent-color:var(--acc)}
+.warn{color:var(--warn);font-size:13px;margin:0}
+.addc{display:flex;gap:8px}.addc input{flex:1;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;color:var(--ink)}
 .x{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:0 2px;color:var(--mute)}
-.btn{height:46px;border:0;border-radius:11px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;width:100%}
+.btn{height:46px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--acc-fg);font-weight:600;font-size:15px;cursor:pointer;width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
 .stage{position:sticky;top:20px}
@@ -72,7 +78,7 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
       <div class="seg" id="paySeg"><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="full">100% оплата</button></div>
     </div>
     <label class="lbl">Специальные условия действуют до (обязательно)<input type="date" id="deadline"></label>
-    <label class="lbl">Выделить объект (золотая рамка, ставится последним справа)<select id="hl"></select></label>
+    <label class="lbl">Выделить объект (рамка и свечение, ставится последним справа)<select id="hl"></select></label>
     <div class="grid2"><button type="button" class="ghost" id="add">+ Объект</button><span class="note" id="cnt"></span></div>
   </div>
   <div id="objs" style="display:grid;gap:14px"></div>
@@ -137,18 +143,19 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .slide.gl{font-family:"Brygada 1918",Georgia,serif;background:#440012 url(img/gl_bg.jpg) 0 0/1920px 1080px no-repeat}
 .slide.gl .ttl{font-family:"Brygada 1918",Georgia,serif;font-weight:600;letter-spacing:.5px}
 .slide.gl .glflag{position:absolute;top:0;right:78px;width:141px;height:148px}
-.slide.gl .bd{background:linear-gradient(180deg,rgba(233,212,180,.9),rgba(233,212,180,.45))}
-.slide.gl .card{background:#fcf5e5}
-.slide.gl .badge{font-family:"Brygada 1918",Georgia,serif;font-weight:600;background:#e8cca3;color:#3d0a12;border-color:rgba(255,255,255,.5)}
+.slide.gl .bd{background:linear-gradient(180deg,#c9a46a,rgba(201,164,106,.55))}
+.slide.gl .card{background:#22000a}
+.slide.gl .badge{font-family:"Brygada 1918",Georgia,serif;font-weight:500;background:linear-gradient(180deg,#2c010c,#22000a);color:#eadcca;border-color:#c9a46a}
 .slide.gl .hl .badge{color:#fff}
 .slide.gl .ph .nm{font-family:"Brygada 1918",Georgia,serif;font-weight:500;letter-spacing:.3px}
-.slide.gl .pr{background:#fcf5e5;color:#2d070d}
-.slide.gl .pr .p b{font-weight:500;letter-spacing:.5px}
-.slide.gl .ir span{background:rgba(61,10,18,.07)}
-.slide.gl .ir i,.slide.gl .rw .l{font-family:"Brygada 1918",Georgia,serif;font-weight:400}
-.slide.gl .mt{background:linear-gradient(180deg,#f6ead6,#efe0c6);color:#2d070d}
-.slide.gl .hr{background:rgba(120,72,40,.22)}
-.slide.gl .rw .c{background:rgba(61,10,18,.09)}
+.slide.gl .pr{background:#22000a;color:#f3e6e0}
+.slide.gl .pr .p b{font-weight:500;letter-spacing:.5px;color:#dcb882}
+.slide.gl .ir span{background:rgba(220,184,130,.1)}
+.slide.gl .ir i,.slide.gl .rw .l{font-family:"Brygada 1918",Georgia,serif;font-weight:400;color:#eadcca}
+.slide.gl .mt{background:linear-gradient(180deg,#2c010c,#22000a);color:#f3e6e0}
+.slide.gl .hr{background:rgba(220,184,130,.3)}
+.slide.gl .rw .c{background:rgba(220,184,130,.12)}
+.slide.gl .chips span{border-color:rgba(220,184,130,.45);color:#eadcca}
 .slide.gl .foot{color:#eadcca}
 </style>
 <div id="exportHost" style="position:fixed;left:-30000px;top:0" aria-hidden="true"></div>
@@ -259,7 +266,7 @@ const glowHTML=()=>`<div class="glow">${GLOW}</div>`;
 function fit(){const f=$("frame"),s=f.firstElementChild;if(s)s.style.transform=`scale(${f.clientWidth/1920})`}
 function hideOverflow(root){const w={};root.querySelectorAll(".chips").forEach(box=>{const i=+box.closest(".cw").dataset.i,b=box.getBoundingClientRect();let h=0;
  [...box.children].forEach(c=>{c.style.visibility="";if(c.getBoundingClientRect().bottom>b.bottom+1){c.style.visibility="hidden";h++}});if(h)w[i]=h});return w}
-function render(){$("frame").innerHTML=slideHTML();fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
+function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));$("frame").innerHTML=slideHTML();fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
  S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
  $("pdf").disabled=!S.deadline;$("pdfMsg").textContent=S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
 
