@@ -65,7 +65,7 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
 .kpl{display:grid;gap:6px;margin-top:8px;max-height:260px;overflow:auto}
 .kpi{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field);font-size:13px}
-.kpi small{color:var(--mute)}.kpi .ghost{height:32px;flex:none}
+.kpi small{color:var(--mute)}.kpi .ghost{height:32px;flex:none}.kpi .ghost:disabled{opacity:.5;cursor:default;border-color:var(--line)}
 .stage{position:sticky;top:20px}
 .frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .frame>.slide{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -311,7 +311,7 @@ function panel(){
   <p class="warn" id="w${i}"></p>
  </div>`}).join("");
 }
-function all(){panel();render();snap()}
+function all(){panel();render();snap();try{if(KPS.length)kpShow()}catch(e){}}
 function snap(){try{window.claude?.hot?.snapshot(()=>S)}catch(e){}}
 
 $("paySeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pay=b.dataset.v;all()});
@@ -390,15 +390,19 @@ let KPS=[];
 async function kpFind(){const msg=$("kpMsg");msg.textContent="Загружаем…";
  try{KPS=await call("cmpKpList",[CODE])}catch(e){KPS=[];$("kpList").innerHTML="";msg.textContent=e.code==="access"?"Код доступа больше не подходит.":"Не удалось загрузить список. Попробуйте позже.";return}
  msg.textContent="";kpShow()}
-function kpShow(){const q=$("kpQ").value.trim().toLowerCase().replace(/\s+/g," "),box=$("kpList");
+const kpKey=x=>x.o+"|"+String(x.u).toLowerCase()+"|"+(x.share||"");
+const kpOnSlide=()=>new Set(S.items.filter(y=>!y.dflt).map(kpKey));
+const kpEff=x=>{const p=+x.price||0,d=+x.disc||0;return Math.max(0,Math.round(x.discE?p-d:p*(1-d/100)))};
+function kpShow(){const on=kpOnSlide();const q=$("kpQ").value.trim().toLowerCase().replace(/\s+/g," "),box=$("kpList");
  const L=KPS.map((k,i)=>[k,i]).filter(([k])=>!q||k.units.toLowerCase().includes(q));
  box.innerHTML=L.map(([k,i])=>{const d=new Date(k.ts),dd=String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-  return`<div class="kpi"><span><b>${esc(k.units)}</b><br><small>${dd} · ${k.items[0]?.pay==="inst"?"рассрочка":"100% оплата"}</small></span><button type="button" class="ghost" data-kp="${i}">Добавить</button></div>`}).join("");
+  return`<div class="kpi"><span><b>${esc(k.units)}</b><br><small>${dd} · ${k.items[0]?.pay==="inst"?"рассрочка":"100% оплата"} · ${k.items.map(x=>eur(kpEff(x))).join(" + ")}</small></span>${k.items.every(x=>on.has(kpKey(x)))?`<button type="button" class="ghost" disabled>Добавлено</button>`:`<button type="button" class="ghost" data-kp="${i}">Добавить</button>`}</div>`}).join("");
  if(!L.length&&!$("kpMsg").textContent)$("kpMsg").textContent=KPS.length?"По фильтру ничего не нашлось.":"По текущим ценам КП пока нет."}
-function fromKp(k){const notes=[];let skipped=0;const allDflt=S.items.every(x=>x.dflt);
+function fromKp(k){const notes=[];let skipped=0,dup=0;const on=kpOnSlide();const allDflt=S.items.every(x=>x.dflt);
  // первое КП вместо примера: пример убираем, оставляя заглушки только до минимума в 2 карточки
  if(allDflt&&k.items[0]){S.pay=k.items[0].pay==="inst"?"inst":"full";S.items=S.items.slice(0,Math.max(k.items.length,2));S.hl=-1}
  k.items.forEach(x=>{if(!OBJ[x.o]){skipped++;return}
+  if(on.has(kpKey(x))){dup++;return}on.add(kpKey(x));
   const inList=avail(x.o).some(v=>v.id===x.u),it=mk(x.o,inList?x.u:firstOf(x.o),x.share);
   if(!inList||x.manual){Object.assign(it,{manual:true,u:x.u,cat:x.cat||"",area:x.area||"",room:x.room||"",floor:x.floor||"",full:Math.round(x.price)||0,fin:Math.round(x.fin)||0});
    if(!inList)notes.push(`${x.u} нет в текущем прайсе — цены взяты из КП`)}
@@ -407,8 +411,9 @@ function fromKp(k){const notes=[];let skipped=0;const allDflt=S.items.every(x=>x
   else if(x.pay!==S.pay)notes.push(`${x.u}: в КП ${x.pay==="inst"?"рассрочка":"100% оплата"}, на слайде — ${S.pay==="inst"?"рассрочка":"100% оплата"}`);
   if(!(priceOf(it)<it.full))it.chips=it.chips.filter(c=>c!=="benefit");
   const j=S.items.findIndex(y=>y.dflt);if(j>=0)S.items[j]=it;else if(S.items.length<4)S.items.push(it);else skipped++});
+ if(dup)notes.push(dup===1?"Этот юнит уже есть на слайде — второй раз не добавляем.":`Юнитов уже на слайде: ${dup} — второй раз не добавляем.`);
  if(skipped)notes.push(`Не поместилось объектов: ${skipped} — на слайде максимум 4.`);
- $("kpMsg").textContent=notes.join("\n");all()}
+ $("kpMsg").textContent=notes.join("\n");all();kpShow()}
 $("kpFind").addEventListener("click",kpFind);$("kpQ").addEventListener("input",()=>{$("kpMsg").textContent="";kpShow()});
 $("kpList").addEventListener("click",e=>{const b=e.target.closest("[data-kp]");if(b&&KPS[+b.dataset.kp])fromKp(KPS[+b.dataset.kp])});$("lcode").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
 document.fonts?.ready.then(()=>{if(S.items.length)render()});
