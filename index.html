@@ -17,7 +17,7 @@
 @font-face{font-family:"Gotham Pro";src:url(fonts/GothamPro-Bold.woff2) format("woff2");font-weight:700}
 :root{color-scheme:light;--bg:#f4f6f6;--panel:#fff;--ink:#13262b;--mute:#5d6f73;--line:#d9e1e2;--acc:#1c4a54;--acc-fg:#fff;--field:#f9fbfb;--field-ro:#eef2f2;--warn:#9a6a1e;--g:"Gotham Pro",Montserrat,Arial,sans-serif;--m:Manrope,Arial,sans-serif}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1a1d;--panel:#132428;--ink:#e4eeef;--mute:#97abae;--line:#24393e;--acc:#6fb3c0;--acc-fg:#0b1a1d;--field:#0f1f23;--field-ro:#18292d;--warn:#e2b86f}}
-/* Grand Life: интерфейс в бордово-кремовых тонах, как в конструкторе */
+/* Grand Life: интерфейс в бордово-кремовых тонах */
 :root.proj-gl{--bg:#f7f1ea;--panel:#fffaf4;--ink:#2b0a12;--mute:#7a5a55;--line:#ead9c6;--acc:#6b0f24;--acc-fg:#fff;--field:#fdf8f2;--field-ro:#f3e8dc;--warn:#8a5a1e}
 @media (prefers-color-scheme:dark){:root.proj-gl{--bg:#1a0709;--panel:#2a0c11;--ink:#f3e6e0;--mute:#bfa39c;--line:#45191f;--acc:#d4a86f;--acc-fg:#2a0c11;--field:#22090d;--field-ro:#301015;--warn:#e2b86f}}
 body,.box,input,select,button,.seg button,label,.sum{transition:background-color .45s ease,color .45s ease,border-color .45s ease}
@@ -379,13 +379,13 @@ async function start(d){
  all();
  if(API){$("kpBox").hidden=false;if(MGR)kpFind()}
 }
-// вход — как в конструкторе: код запоминается в браузере, окно входа только если кода нет или он не подошёл
+// вход: код запоминается в браузере, окно входа только если кода нет или он не подошёл
 function showLogin(on,bad){$("login").hidden=!on;["setBox","objs","pdfBox"].forEach(id=>$(id).hidden=on);document.querySelector(".stage").hidden=on;$("codeNote").hidden=!bad;if(on)$("lcode").value=CODE}
 $("mgr").value=MGR;
 $("mgr").addEventListener("input",e=>{MGR=e.target.value.trim();try{localStorage.setItem("cmp:mgr",MGR)}catch(x){}if(S.items.length)render()});
 const doLogin=()=>{CODE=$("lcode").value.trim();try{localStorage.setItem("cmp:code",CODE)}catch(e){}showLogin(false);start(window.claude?.hot?.data)};
 $("loginBtn").addEventListener("click",doLogin);
-// КП из конструктора: последние за 60 дней — свои по имени или любые по номеру юнита
+// КП: последние за 60 дней — свои по имени или любые по номеру юнита
 let KPS=[];
 async function kpFind(){const q=$("kpQ").value.trim()||MGR,msg=$("kpMsg"),box=$("kpList");box.innerHTML="";
  if(!q){msg.textContent="Укажите ваше имя или номер юнита.";return}msg.textContent="Ищем…";
