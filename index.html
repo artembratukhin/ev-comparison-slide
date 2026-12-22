@@ -44,6 +44,7 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .seg button{flex:1;height:38px;border:0;background:var(--field);cursor:pointer;font-size:13px}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-fg);font-weight:600}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dsc{display:flex;gap:6px}.dsc input{flex:1}.dsc select{width:64px;flex:none}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .obj{display:grid;gap:10px}
 .objh{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -188,11 +189,11 @@ const unitOf=it=>(UNITS[it.o]||[]).find(u=>u.id===it.u);
 // Какие части юнита можно продать: целиком — если юнит свободен, доли — если есть в прайсе
 const sharesOf=u=>!u?[]:Object.keys(u.shares||{}).filter(k=>u.shares[k].price>0&&(k!=="1000"||u.free&&!u.partsOnly)).concat(!u.shares?.["1000"]&&u.free&&u.price>0&&!u.partsOnly?["1000"]:[]).sort((a,b)=>b-a);
 const avail=o=>(UNITS[o]||[]).filter(u=>sharesOf(u).length);
-const CHIPS={promo:o=>o.months+" "+plural(o.months,"месяц","месяца","месяцев")+" без платежей",itc:o=>o.itc+" "+plural(o.itc,"день","дня","дней")+" отдыха по программе ITC",ai:o=>"All Inclusive и Ultra All Inclusive"};
-const CHIP_LBL={promo:"Месяцев без платежей",itc:"Дни ITC (если больше стандарта)",ai:"All Inclusive (WGBG)"};
+const CHIPS={benefit:o=>"Выгода "+eur(o.full-priceOf(o)),promo:o=>o.months+" "+plural(o.months,"месяц","месяца","месяцев")+" без платежей",itc:o=>o.itc+" "+plural(o.itc,"день","дня","дней")+" отдыха по программе ITC",ai:o=>"All Inclusive и Ultra All Inclusive"};
+const CHIP_LBL={benefit:"Выгода € (если есть скидка)",promo:"Месяцев без платежей",itc:"Дни ITC (если больше стандарта)",ai:"All Inclusive (WGBG)"};
 const BADGES=[["auto","Авто"],["benefit","Выгода €"],["maxinc","Максимальный доход"],["growth","Рост стоимости N%"],["unique","Уникальный объект"],["cheap","Самый доступный вход"],["gd","Гарантированная доходность N%"],["nopay","N месяцев без платежей"]];
 
-function mk(o,u,share,extra){const it={o,u,share:share||"",disc:0,pv:50,months:13,promo:true,badge:"auto",manual:false,chips:["promo","itc"],custom:[],...extra};applyUnit(it,true);return it}
+function mk(o,u,share,extra){const it={o,u,share:share||"",disc:0,pv:50,months:13,promo:true,badge:"auto",manual:false,chips:["benefit","promo","itc"],custom:[],...extra};applyUnit(it,true);return it}
 function applyUnit(it,resetTerms){
  const L=avail(it.o);let x=L.find(v=>v.id===it.u)||L[0];if(!x){it.u="";it.cat="";it.area="";it.full=0;it.fin=0;it.floor="";it.room="";return}
  it.u=x.id;const ks=sharesOf(x);if(!ks.includes(SHK[it.share]))it.share=SHL[ks[0]];
@@ -211,7 +212,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
 const eur=v=>"€"+Math.round(v).toLocaleString("ru-RU").replace(/\u00a0|,/g," ");
 const pct=v=>(Math.round(v*10)/10).toString().replace(".",",")+"%";
-const priceOf=it=>Math.round(it.full*(1-(+it.disc||0)/100));
+const priceOf=it=>Math.max(0,Math.round(it.discE?it.full-(+it.disc||0):it.full*(1-(+it.disc||0)/100)));
 const calc=it=>{const p=priceOf(it),gdE=p*(+it.gd||0)/100,res=it.o!=="sky"&&+it.fin>p?+it.fin-p:null;const pvE=p*(+it.pv||0)/100;return{p,gdE,res,resP:res!=null&&p?res/p*100:null,pvE,mon:(p-pvE)/Math.max(1,+it.months||1)}};
 const unitLbl=it=>(it.share?it.share+" ":"")+(OBJ[it.o].kind==="house"?"№ ":"")+it.u;
 
@@ -237,7 +238,7 @@ function rows(it,m){
  return a.join('<div class="hr"></div>');
 }
 const days0=n=>`<span class="v">${esc(n)}</span><span class="u">${plural(+n,"месяц","месяца","месяцев")}</span>`;
-function chipList(it){return it.chips.filter(c=>CHIPS[c]&&!(c==="promo"&&(S.pay!=="inst"||!it.promo))&&!(c==="itc"&&!(+it.itc>stdItc(it)))).map(c=>CHIPS[c](it)).concat((it.custom||[]).filter(Boolean))}
+function chipList(it){return it.chips.filter(c=>CHIPS[c]&&!(c==="benefit"&&!(priceOf(it)<it.full))&&!(c==="promo"&&(S.pay!=="inst"||!it.promo))&&!(c==="itc"&&!(+it.itc>stdItc(it)))).map(c=>CHIPS[c](it)).concat((it.custom||[]).filter(Boolean))}
 
 function infoRows(it,n){
  const a=[`<span><i>${esc(it.cat)}</i></span>`,it.area?`<span><i>площадь:</i><b>${esc(it.area)} м<sup>2</sup></b></span>`:""].filter(Boolean);
@@ -295,7 +296,7 @@ function panel(){
    <div class="grid2">${F(i,"floor","Этаж",it.floor)}${F(i,"room","Номер",it.room)}</div>
    <div class="grid2">${F(i,"full","Цена, €",it.full,'inputmode="numeric"')}${F(i,"fin","Цена на окончание, €",it.fin||"",'inputmode="numeric"'+(it.o==="sky"?' disabled placeholder="у Sky Castle — от 30% в год"':""))}</div>
    <div class="grid2">${F(i,"rci","Дни RCI",it.rci,'inputmode="numeric"')}<span></span></div></div>`:""}
-  <div class="grid2">${F(i,"disc","Скидка, %",it.disc||"",'inputmode="decimal" placeholder="0"')}${F(i,"gd","ГД, %",it.gd,'inputmode="decimal"')}</div>
+  <div class="grid2"><label class="lbl">Скидка<span class="dsc"><input data-k="disc" id="disc${i}" value="${esc(it.disc||"")}" inputmode="decimal" placeholder="0"><select data-k="discE" id="discE${i}" aria-label="Единица скидки"><option value=""${it.discE?"":" selected"}>%</option><option value="1"${it.discE?" selected":""}>€</option></select></span></label>${F(i,"gd","ГД, %",it.gd,'inputmode="decimal"')}</div>
   ${S.pay==="inst"?`<div class="grid3">${F(i,"pv","Взнос, %",it.pv,'inputmode="decimal"')}${F(i,"months","Остаток, мес",it.months,'inputmode="numeric"')}<label class="lbl">Каникулы<select data-k="promo" id="promo${i}"><option value="1"${it.promo?" selected":""}>да</option><option value=""${it.promo?"":" selected"}>нет</option></select></label></div>`:""}
   <div class="grid2">${F(i,"itc","Дни ITC",it.itc,'inputmode="numeric"')}<span class="note" style="align-self:end">стандарт: ${stdItc(it)}</span></div>
   <label class="lbl">Бейдж сверху<select data-k="badge" id="badge${i}">${BADGES.map(([v,t])=>`<option value="${v}"${v===it.badge?" selected":""}>${t}</option>`).join("")}</select></label>
@@ -320,6 +321,8 @@ function onEdit(e,commit){const box=e.target.closest(".obj");if(!box)return;cons
  if(t.dataset.chip){const c=t.dataset.chip;it.chips=t.checked?[...it.chips,c]:it.chips.filter(x=>x!==c);render();snap();return}
  const k=t.dataset.k;if(!k)return;let v=t.type==="checkbox"?t.checked:t.value;
  if(NUM.includes(k))v=+String(v).replace(/\s/g,"").replace(",",".")||0;if(k==="promo")v=!!v;
+ if(k==="discE"){v=!!v;if(v!==!!it.discE&&+it.disc&&it.full){it.disc=v?Math.round(it.full*it.disc/100):Math.round(it.disc/it.full*10000)/100}it.discE=v;all();return}
+ if(k==="disc"&&v>0&&!(+it.disc>0)&&!it.chips.includes("benefit"))it.chips=["benefit",...it.chips];
  if(k==="promo"){it.promo=v;it.months=v?(it.o==="sky"?10:13):(dirOf(it).months||42);all();return}
  if(k==="o"){it.o=v;it.u="";it.share="";applyUnit(it,true);all();return}
  if(k==="u"||k==="share"){it[k]=v;applyUnit(it,true);all();return}
