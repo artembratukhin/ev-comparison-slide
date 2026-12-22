@@ -80,8 +80,8 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
   </div>
   <div class="box" id="setBox" style="display:grid;gap:12px">
     <label class="lbl">Ваше имя — без него PDF не скачать<input id="mgr" placeholder="Имя и фамилия" autocomplete="name"></label>
-    <div class="lbl" id="kpBox" hidden>Подтянуть условия из КП
-      <div class="addc"><input id="kpQ" placeholder="Номер юнита или имя менеджера" autocomplete="off"><button type="button" class="ghost" id="kpFind">Найти</button></div>
+    <div class="lbl" id="kpBox" hidden>Условия из последних КП
+      <div class="addc"><input id="kpQ" placeholder="Фильтр по объекту или номеру юнита" autocomplete="off"><button type="button" class="ghost" id="kpFind">Обновить</button></div>
       <div class="kpl" id="kpList"></div><p class="note" id="kpMsg" style="white-space:pre-line"></p></div>
     <div class="lbl">Условия оплаты (одинаковые для всех объектов)
       <div class="seg" id="paySeg"><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="full">100% оплата</button></div>
@@ -377,6 +377,7 @@ async function start(d){
  catch(e){if(e.code==="access"){st.textContent="";showLogin(true,true);return}st.textContent="Не удалось загрузить цены. Попробуйте позже.";return}
  if(d&&d.items&&d.items.length&&d.items.every(x=>"full" in x&&unitOf(x)))S=d;else{S.items=defaults().map(x=>(x.dflt=true,x))}
  all();
+ if(API){$("kpBox").hidden=false;kpFind()}
 }
 // вход: код запоминается в браузере, окно входа только если кода нет или он не подошёл
 function showLogin(on,bad){$("login").hidden=!on;["setBox","objs","pdfBox"].forEach(id=>$(id).hidden=on);document.querySelector(".stage").hidden=on;$("codeNote").hidden=!bad;if(on)$("lcode").value=CODE}
@@ -384,14 +385,16 @@ $("mgr").value=MGR;
 $("mgr").addEventListener("input",e=>{MGR=e.target.value.trim();try{localStorage.setItem("cmp:mgr",MGR)}catch(x){}if(S.items.length)render()});
 const doLogin=()=>{CODE=$("lcode").value.trim();try{localStorage.setItem("cmp:code",CODE)}catch(e){}showLogin(false);start(window.claude?.hot?.data)};
 $("loginBtn").addEventListener("click",doLogin);
-// КП: последние за 60 дней — свои по имени или любые по номеру юнита
+// КП, собранные по действующим ценам
 let KPS=[];
-async function kpFind(){const q=$("kpQ").value.trim()||MGR,msg=$("kpMsg"),box=$("kpList");box.innerHTML="";
- if(!q){msg.textContent="Укажите ваше имя или номер юнита.";return}msg.textContent="Ищем…";
- try{KPS=await call("cmpKpList",[CODE,q])}catch(e){KPS=[];msg.textContent=e.code==="access"?"Код доступа больше не подходит.":"Не удалось загрузить список. Попробуйте позже.";return}
- msg.textContent=KPS.length?"":($("kpQ").value.trim()?"Ничего не нашлось за последние 60 дней.":"Ваших КП за последние 60 дней не нашлось — поищите по номеру юнита.");
- box.innerHTML=KPS.map((k,i)=>{const d=new Date(k.ts),dd=String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0");
-  return`<div class="kpi"><span><b>${esc(k.units)}</b><br><small>${dd} · ${esc(k.manager||"без имени")} · ${k.items[0]?.pay==="inst"?"рассрочка":"100%"}</small></span><button type="button" class="ghost" data-kp="${i}">Добавить</button></div>`}).join("")}
+async function kpFind(){const msg=$("kpMsg");msg.textContent="Загружаем…";
+ try{KPS=await call("cmpKpList",[CODE])}catch(e){KPS=[];$("kpList").innerHTML="";msg.textContent=e.code==="access"?"Код доступа больше не подходит.":"Не удалось загрузить список. Попробуйте позже.";return}
+ msg.textContent="";kpShow()}
+function kpShow(){const q=$("kpQ").value.trim().toLowerCase().replace(/\s+/g," "),box=$("kpList");
+ const L=KPS.map((k,i)=>[k,i]).filter(([k])=>!q||k.units.toLowerCase().includes(q));
+ box.innerHTML=L.map(([k,i])=>{const d=new Date(k.ts),dd=String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  return`<div class="kpi"><span><b>${esc(k.units)}</b><br><small>${dd} · ${k.items[0]?.pay==="inst"?"рассрочка":"100% оплата"}</small></span><button type="button" class="ghost" data-kp="${i}">Добавить</button></div>`}).join("");
+ if(!L.length&&!$("kpMsg").textContent)$("kpMsg").textContent=KPS.length?"По фильтру ничего не нашлось.":"По текущим ценам КП пока нет."}
 function fromKp(k){const notes=[];let skipped=0;const allDflt=S.items.every(x=>x.dflt);
  // первое КП вместо примера: пример убираем, оставляя заглушки только до минимума в 2 карточки
  if(allDflt&&k.items[0]){S.pay=k.items[0].pay==="inst"?"inst":"full";S.items=S.items.slice(0,Math.max(k.items.length,2));S.hl=-1}
@@ -406,7 +409,7 @@ function fromKp(k){const notes=[];let skipped=0;const allDflt=S.items.every(x=>x
   const j=S.items.findIndex(y=>y.dflt);if(j>=0)S.items[j]=it;else if(S.items.length<4)S.items.push(it);else skipped++});
  if(skipped)notes.push(`Не поместилось объектов: ${skipped} — на слайде максимум 4.`);
  $("kpMsg").textContent=notes.join("\n");all()}
-$("kpFind").addEventListener("click",kpFind);$("kpQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();kpFind()}});
+$("kpFind").addEventListener("click",kpFind);$("kpQ").addEventListener("input",()=>{$("kpMsg").textContent="";kpShow()});
 $("kpList").addEventListener("click",e=>{const b=e.target.closest("[data-kp]");if(b&&KPS[+b.dataset.kp])fromKp(KPS[+b.dataset.kp])});$("lcode").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
 document.fonts?.ready.then(()=>{if(S.items.length)render()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
