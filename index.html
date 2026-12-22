@@ -377,7 +377,6 @@ async function start(d){
  catch(e){if(e.code==="access"){st.textContent="";showLogin(true,true);return}st.textContent="Не удалось загрузить цены. Попробуйте позже.";return}
  if(d&&d.items&&d.items.length&&d.items.every(x=>"full" in x&&unitOf(x)))S=d;else{S.items=defaults().map(x=>(x.dflt=true,x))}
  all();
- if(API){$("kpBox").hidden=false;if(MGR)kpFind()}
 }
 // вход: код запоминается в браузере, окно входа только если кода нет или он не подошёл
 function showLogin(on,bad){$("login").hidden=!on;["setBox","objs","pdfBox"].forEach(id=>$(id).hidden=on);document.querySelector(".stage").hidden=on;$("codeNote").hidden=!bad;if(on)$("lcode").value=CODE}
