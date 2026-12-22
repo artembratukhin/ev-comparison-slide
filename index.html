@@ -63,9 +63,9 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .btn{height:46px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--acc-fg);font-weight:600;font-size:15px;cursor:pointer;width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
-.kpl{display:grid;gap:6px;margin-top:8px;max-height:260px;overflow:auto}
+.kpl{display:grid;gap:12px;margin-top:8px;max-height:260px;overflow:auto}
 .kpi{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field);font-size:13px}
-.kpi small{color:var(--mute)}.kpi .ghost{height:32px;flex:none}.kpm{display:grid;grid-template-columns:1fr;gap:6px}.kpi .ghost{min-width:118px}.kph,.kpu{display:flex;gap:8px;align-items:center;justify-content:space-between}.kpu{border-top:1px solid var(--line);padding-top:6px}
+.kpi small{color:var(--mute)}.kpi .ghost{height:32px;flex:none}.kpm{display:grid;grid-template-columns:1fr;gap:6px}.kpi .ghost{min-width:118px}.kph,.kpu{display:flex;gap:8px;align-items:center;justify-content:space-between}.kpus{display:grid;gap:4px;margin-left:6px;padding-left:10px;border-left:2px solid var(--acc)}.kpu{font-size:12.5px}
 .kpi .ghost:disabled{opacity:.5;cursor:default;border-color:var(--line)}
 .stage{position:sticky;top:20px}
 .frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -403,7 +403,7 @@ function kpShow(){const on=kpOnSlide();const q=$("kpQ").value.trim().toLowerCase
   if(k.items.length<2)return`<div class="kpi"><span><b>${esc(k.units)}</b><br><small>${dd} · ${pay} · ${eur(kpEff(k.items[0]||{}))}</small></span>${btn(k.items.every(x=>on.has(kpKey(x))),`data-kp="${i}"`,"Добавить")}</div>`;
   // сборное КП: общая кнопка и отдельная на каждый юнит
   return`<div class="kpi kpm"><div class="kph"><span><b>Сборное КП · ${k.items.length} ${plural(k.items.length,"юнит","юнита","юнитов")}</b><br><small>${dd} · ${pay}</small></span>${btn(k.items.every(x=>on.has(kpKey(x))),`data-kp="${i}"`,"Добавить все")}</div>
-   ${k.items.map((x,j)=>`<div class="kpu"><span>${esc(kpName(x))} · ${eur(kpEff(x))}</span>${btn(on.has(kpKey(x)),`data-kp="${i}" data-ku="${j}"`,"Добавить")}</div>`).join("")}</div>`}).join("");
+   <div class="kpus">${k.items.map((x,j)=>`<div class="kpu"><span>${esc(kpName(x))} · ${eur(kpEff(x))}</span>${btn(on.has(kpKey(x)),`data-kp="${i}" data-ku="${j}"`,"Добавить")}</div>`).join("")}</div></div>`}).join("");
  if(!L.length&&!$("kpMsg").textContent)$("kpMsg").textContent=KPS.length?"По фильтру ничего не нашлось.":"По текущим ценам КП пока нет."}
 function fromKp(k){const notes=[];let skipped=0,dup=0;const on=kpOnSlide();const allDflt=S.items.every(x=>x.dflt);
  // первое КП вместо примера: пример убираем, оставляя заглушки только до минимума в 2 карточки
