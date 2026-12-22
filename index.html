@@ -63,6 +63,9 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .btn{height:46px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--acc-fg);font-weight:600;font-size:15px;cursor:pointer;width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
+.kpl{display:grid;gap:6px;margin-top:8px;max-height:260px;overflow:auto}
+.kpi{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field);font-size:13px}
+.kpi small{color:var(--mute)}.kpi .ghost{height:32px;flex:none}
 .stage{position:sticky;top:20px}
 .frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .frame>.slide{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -77,6 +80,9 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
   </div>
   <div class="box" id="setBox" style="display:grid;gap:12px">
     <label class="lbl">Ваше имя — без него PDF не скачать<input id="mgr" placeholder="Имя и фамилия" autocomplete="name"></label>
+    <div class="lbl" id="kpBox" hidden>Подтянуть условия из КП
+      <div class="addc"><input id="kpQ" placeholder="Номер юнита или имя менеджера" autocomplete="off"><button type="button" class="ghost" id="kpFind">Найти</button></div>
+      <div class="kpl" id="kpList"></div><p class="note" id="kpMsg" style="white-space:pre-line"></p></div>
     <div class="lbl">Условия оплаты (одинаковые для всех объектов)
       <div class="seg" id="paySeg"><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="full">100% оплата</button></div>
     </div>
@@ -319,7 +325,7 @@ $("objs").addEventListener("click",e=>{
 const NUM=["full","fin","disc","gd","pv","months","rci","itc"];
 function onEdit(e,commit){const box=e.target.closest(".obj");if(!box)return;const it=S.items[+box.dataset.i],t=e.target;
  if(t.dataset.chip){const c=t.dataset.chip;it.chips=t.checked?[...it.chips,c]:it.chips.filter(x=>x!==c);render();snap();return}
- const k=t.dataset.k;if(!k)return;let v=t.type==="checkbox"?t.checked:t.value;
+ const k=t.dataset.k;if(!k)return;it.dflt=false;let v=t.type==="checkbox"?t.checked:t.value;
  if(NUM.includes(k))v=+String(v).replace(/\s/g,"").replace(",",".")||0;if(k==="promo")v=!!v;
  if(k==="discE"){v=!!v;if(v!==!!it.discE&&+it.disc&&it.full){it.disc=v?Math.round(it.full*it.disc/100):Math.round(it.disc/it.full*10000)/100}it.discE=v;all();return}
  if(k==="disc"&&v>0&&!(+it.disc>0)&&!it.chips.includes("benefit"))it.chips=["benefit",...it.chips];
@@ -369,15 +375,40 @@ async function start(d){
  const st=$("loadMsg");if(API&&!CODE){st.textContent="";showLogin(true,false);return}st.textContent="Загружаю цены…";
  try{await loadPrices();st.textContent=PRICE_MONTH?`Цены на ${PRICE_MONTH.replace(".","/")}`:"";}
  catch(e){if(e.code==="access"){st.textContent="";showLogin(true,true);return}st.textContent="Не удалось загрузить цены. Попробуйте позже.";return}
- if(d&&d.items&&d.items.length&&d.items.every(x=>"full" in x&&unitOf(x)))S=d;else{S.items=defaults()}
+ if(d&&d.items&&d.items.length&&d.items.every(x=>"full" in x&&unitOf(x)))S=d;else{S.items=defaults().map(x=>(x.dflt=true,x))}
  all();
+ if(API){$("kpBox").hidden=false;if(MGR)kpFind()}
 }
 // вход — как в конструкторе: код запоминается в браузере, окно входа только если кода нет или он не подошёл
 function showLogin(on,bad){$("login").hidden=!on;["setBox","objs","pdfBox"].forEach(id=>$(id).hidden=on);document.querySelector(".stage").hidden=on;$("codeNote").hidden=!bad;if(on)$("lcode").value=CODE}
 $("mgr").value=MGR;
 $("mgr").addEventListener("input",e=>{MGR=e.target.value.trim();try{localStorage.setItem("cmp:mgr",MGR)}catch(x){}if(S.items.length)render()});
 const doLogin=()=>{CODE=$("lcode").value.trim();try{localStorage.setItem("cmp:code",CODE)}catch(e){}showLogin(false);start(window.claude?.hot?.data)};
-$("loginBtn").addEventListener("click",doLogin);$("lcode").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
+$("loginBtn").addEventListener("click",doLogin);
+// КП из конструктора: последние за 60 дней — свои по имени или любые по номеру юнита
+let KPS=[];
+async function kpFind(){const q=$("kpQ").value.trim()||MGR,msg=$("kpMsg"),box=$("kpList");box.innerHTML="";
+ if(!q){msg.textContent="Укажите ваше имя или номер юнита.";return}msg.textContent="Ищем…";
+ try{KPS=await call("cmpKpList",[CODE,q])}catch(e){KPS=[];msg.textContent=e.code==="access"?"Код доступа больше не подходит.":"Не удалось загрузить список. Попробуйте позже.";return}
+ msg.textContent=KPS.length?"":($("kpQ").value.trim()?"Ничего не нашлось за последние 60 дней.":"Ваших КП за последние 60 дней не нашлось — поищите по номеру юнита.");
+ box.innerHTML=KPS.map((k,i)=>{const d=new Date(k.ts),dd=String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0");
+  return`<div class="kpi"><span><b>${esc(k.units)}</b><br><small>${dd} · ${esc(k.manager||"без имени")} · ${k.items[0]?.pay==="inst"?"рассрочка":"100%"}</small></span><button type="button" class="ghost" data-kp="${i}">Добавить</button></div>`}).join("")}
+function fromKp(k){const notes=[];let skipped=0;const allDflt=S.items.every(x=>x.dflt);
+ // первое КП вместо примера: пример убираем, оставляя заглушки только до минимума в 2 карточки
+ if(allDflt&&k.items[0]){S.pay=k.items[0].pay==="inst"?"inst":"full";S.items=S.items.slice(0,Math.max(k.items.length,2));S.hl=-1}
+ k.items.forEach(x=>{if(!OBJ[x.o]){skipped++;return}
+  const inList=avail(x.o).some(v=>v.id===x.u),it=mk(x.o,inList?x.u:firstOf(x.o),x.share);
+  if(!inList||x.manual){Object.assign(it,{manual:true,u:x.u,cat:x.cat||"",area:x.area||"",room:x.room||"",floor:x.floor||"",full:Math.round(x.price)||0,fin:Math.round(x.fin)||0});
+   if(!inList)notes.push(`${x.u} нет в текущем прайсе — цены взяты из КП`)}
+  it.disc=+x.disc||0;it.discE=!!x.discE;if(+x.gd)it.gd=+x.gd;if(+x.itc)it.itc=+x.itc;
+  if(S.pay==="inst"&&x.pay==="inst"){it.pv=+x.pv||30;it.months=+x.months||it.months;it.promo=!!x.promo}
+  else if(x.pay!==S.pay)notes.push(`${x.u}: в КП ${x.pay==="inst"?"рассрочка":"100% оплата"}, на слайде — ${S.pay==="inst"?"рассрочка":"100% оплата"}`);
+  if(!(priceOf(it)<it.full))it.chips=it.chips.filter(c=>c!=="benefit");
+  const j=S.items.findIndex(y=>y.dflt);if(j>=0)S.items[j]=it;else if(S.items.length<4)S.items.push(it);else skipped++});
+ if(skipped)notes.push(`Не поместилось объектов: ${skipped} — на слайде максимум 4.`);
+ $("kpMsg").textContent=notes.join("\n");all()}
+$("kpFind").addEventListener("click",kpFind);$("kpQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();kpFind()}});
+$("kpList").addEventListener("click",e=>{const b=e.target.closest("[data-kp]");if(b&&KPS[+b.dataset.kp])fromKp(KPS[+b.dataset.kp])});$("lcode").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
 document.fonts?.ready.then(()=>{if(S.items.length)render()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
