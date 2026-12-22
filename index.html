@@ -193,7 +193,7 @@ const CHIPS={benefit:o=>"Выгода "+eur(o.full-priceOf(o)),promo:o=>o.months
 const CHIP_LBL={benefit:"Выгода € (если есть скидка)",promo:"Месяцев без платежей",itc:"Дни ITC (если больше стандарта)",ai:"All Inclusive (WGBG)"};
 const BADGES=[["auto","Авто"],["benefit","Выгода €"],["maxinc","Максимальный доход"],["growth","Рост стоимости N%"],["unique","Уникальный объект"],["cheap","Самый доступный вход"],["gd","Гарантированная доходность N%"],["nopay","N месяцев без платежей"]];
 
-function mk(o,u,share,extra){const it={o,u,share:share||"",disc:0,pv:50,months:13,promo:true,badge:"auto",manual:false,chips:["benefit","promo","itc"],custom:[],...extra};applyUnit(it,true);return it}
+function mk(o,u,share,extra){const it={o,u,share:share||"",disc:0,pv:30,months:0,promo:false,badge:"auto",manual:false,chips:["benefit","promo","itc"],custom:[],...extra};applyUnit(it,true);if(!it.months)it.months=it.promo?(o==="sky"?10:13):(dirOf(it).months||42);return it}
 function applyUnit(it,resetTerms){
  const L=avail(it.o);let x=L.find(v=>v.id===it.u)||L[0];if(!x){it.u="";it.cat="";it.area="";it.full=0;it.fin=0;it.floor="";it.room="";return}
  it.u=x.id;const ks=sharesOf(x);if(!ks.includes(SHK[it.share]))it.share=SHL[ks[0]];
@@ -206,7 +206,7 @@ function parseRoom(u,kind){const s=String(u).replace(/\D/g,"");if(kind==="house"
 function firstOf(o,pref,share){const L=avail(o);return(L.find(u=>u.id===pref)||L[0]||{}).id}
 
 let S={pay:"inst",deadline:"",hl:-1,items:[]};
-const defaults=()=>[mk("aqua",firstOf("aqua"),"",{disc:3}),mk("riviera",firstOf("riviera")),mk("gl",firstOf("gl","204B")),mk("sky",firstOf("sky","612"),"1/2",{months:10})];
+const defaults=()=>[mk("aqua",firstOf("aqua"),"",{disc:3}),mk("riviera",firstOf("riviera")),mk("gl",firstOf("gl","204B")),mk("sky",firstOf("sky","612"),"1/2")];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const plural=(n,a,b,c)=>{n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?a:m>=2&&m<=4?b:c};
@@ -324,7 +324,7 @@ function onEdit(e,commit){const box=e.target.closest(".obj");if(!box)return;cons
  if(k==="discE"){v=!!v;if(v!==!!it.discE&&+it.disc&&it.full){it.disc=v?Math.round(it.full*it.disc/100):Math.round(it.disc/it.full*10000)/100}it.discE=v;all();return}
  if(k==="disc"&&v>0&&!(+it.disc>0)&&!it.chips.includes("benefit"))it.chips=["benefit",...it.chips];
  if(k==="promo"){it.promo=v;it.months=v?(it.o==="sky"?10:13):(dirOf(it).months||42);all();return}
- if(k==="o"){it.o=v;it.u="";it.share="";applyUnit(it,true);all();return}
+ if(k==="o"){it.o=v;it.u="";it.share="";applyUnit(it,true);it.months=it.promo?(v==="sky"?10:13):(dirOf(it).months||42);all();return}
  if(k==="u"||k==="share"){it[k]=v;applyUnit(it,true);all();return}
  it[k]=v;if(k==="manual"||k==="badge"){all();return}
  if(commit)panel();render();snap()}
@@ -363,11 +363,8 @@ async function loadPrices(){
  R.dir=ranges["'Справочник'!B2:H60"]||DIR_SNAPSHOT;
  const r=PRICE.parse(R);UNITS=r.UNITS;DIR=r.DIR;PRICE_MONTH=month;
 }
-// Справочник на 12.2026 — на случай, если в снимке его нет
-const DIR_SNAPSHOT=[["Aqua","100%","10%","60","7"],["Family Club","100%","10%","60","7"],["Riviera","100%","11%","60","9"],["Villas","100%","11%","60","9"],["Sky Castle","100%","10%","60","7"],["Grand Life A","100%","8%","14","7"],["Grand Life B","100%","8%","60","7"],
- ["Aqua","50%","10%","30","4"],["Family Club","50%","10%","30","4"],["Riviera","50%","11%","30","5"],["Villas","50%","11%","30","5"],["Sky Castle","50%","10%","30","4"],["Grand Life A","50%","8%","7","4"],["Grand Life B","50%","8%","30","4"],
- ["Aqua","25%","10%","15","3"],["Family Club","25%","10%","15","3"],["Riviera","25%","10%","15","3"],["Villas","25%","10%","15","3"],["Sky Castle","25%","10%","15","3"],["Grand Life A","25%","8%","","3"],["Grand Life B","25%","8%","15","3"],
- ["Aqua","12,5%","10%","7","2"],["Family Club","12,5%","10%","7","2"],["Riviera","12,5%","10%","7","2"],["Villas","12,5%","10%","7","2"],["Sky Castle","12,5%","10%","7","2"],["Grand Life A","12,5%","8%","","2"],["Grand Life B","12,5%","8%","7","2"]];
+// «Справочник» на 12.2026 — запасной вариант, если сервер его не отдал
+const DIR_SNAPSHOT=[["Aqua", "100%", "10%", "60", "7", "42", "5%"], ["Family Club", "100%", "10%", "60", "7", "42", "5%"], ["Riviera", "100%", "11%", "60", "9", "24", "7%"], ["Villas", "100%", "11%", "60", "9", "24", "7%"], ["Sky Castle", "100%", "10%", "60", "7", "60", "5%"], ["Grand Life A", "100%", "8%", "14", "7", "42", "5%"], ["Grand Life B", "100%", "8%", "60", "7", "42", "5%"], ["Aqua", "50%", "10%", "30", "4", "21", "5%"], ["Family Club", "50%", "10%", "30", "4", "21", "5%"], ["Riviera", "50%", "11%", "30", "5", "24", "7%"], ["Villas", "50%", "11%", "30", "5", "24", "7%"], ["Sky Castle", "50%", "10%", "30", "4", "60", "5%"], ["Grand Life A", "50%", "8%", "7", "4", "42", "5%"], ["Grand Life B", "50%", "8%", "30", "4", "42", "5%"], ["Aqua", "25%", "10%", "15", "3", "21", "5%"], ["Family Club", "25%", "10%", "15", "3", "21", "5%"], ["Riviera", "25%", "10%", "15", "3", "24", "7%"], ["Villas", "25%", "10%", "15", "3", "24", "7%"], ["Sky Castle", "25%", "10%", "15", "3", "60", "5%"], ["Grand Life A", "25%", "8%", "", "3", "42", "5%"], ["Grand Life B", "25%", "8%", "15", "3", "42", "5%"], ["Aqua", "12,5%", "10%", "7", "2", "21", "5%"], ["Family Club", "12,5%", "10%", "7", "2", "21", "5%"], ["Riviera", "12,5%", "10%", "7", "2", "24", "7%"], ["Villas", "12,5%", "10%", "7", "2", "24", "7%"], ["Sky Castle", "12,5%", "10%", "7", "2", "60", "5%"], ["Grand Life A", "12,5%", "8%", "", "2", "42", "5%"], ["Grand Life B", "12,5%", "8%", "7", "2", "42", "5%"]];
 async function start(d){
  const st=$("loadMsg");if(API&&!CODE){st.textContent="";showLogin(true,false);return}st.textContent="Загружаю цены…";
  try{await loadPrices();st.textContent=PRICE_MONTH?`Цены на ${PRICE_MONTH.replace(".","/")}`:"";}
