@@ -248,7 +248,7 @@ const days0=n=>`<span class="v">${esc(n)}</span><span class="u">${plural(+n,"м�
 function chipList(it){return it.chips.filter(c=>CHIPS[c]&&!(c==="benefit"&&!(priceOf(it)<it.full))&&!(c==="promo"&&(S.pay!=="inst"||!it.promo))&&!(c==="itc"&&!(+it.itc>stdItc(it)))).map(c=>CHIPS[c](it)).concat((it.custom||[]).filter(Boolean))}
 
 function infoRows(it,n){
- const a=[`<span><i>${esc(it.cat)}</i></span>`,it.area?`<span><i>площадь:</i><b>${esc(it.area)} м<sup>2</sup></b></span>`:""].filter(Boolean);
+ const a=[`<span><i>${esc(it.cat)}</i></span>`,it.area?`<span><i>площадь:</i><b>${esc(String(it.area).replace(".",","))} м<sup>2</sup></b></span>`:""].filter(Boolean);
  const fl=it.floor?`<span><i>этаж:</i><b>${esc(it.floor)}</b></span>`:"",rm=it.room?`<span><i>номер:</i><b>${esc(it.room)}</b></span>`:"",sh=it.share?`<span><i>часть:</i><b>${esc(it.share)}</b></span>`:"";
  const b=[fl,rm,sh].filter(Boolean);
  if(n===4)return`<div class="ir">${a.join("")}</div><div class="ir">${b.join("")}</div>`;
@@ -297,7 +297,7 @@ function panel(){
   <label class="lbl">Объект<select data-k="o" id="o${i}">${Object.entries(OBJ).map(([k,v])=>`<option value="${k}"${k===it.o?" selected":""}>${esc(v.name)}</option>`).join("")}</select></label>
   <div class="grid2"><label class="lbl">Юнит<select data-k="u" id="u${i}">${avail(it.o).map(x=>`<option value="${esc(x.id)}"${x.id===it.u?" selected":""}>${esc(x.id)}${x.cat?" · "+esc(x.cat):""}${x.area?" · "+esc(String(x.area).replace(".",","))+" м²":""}${x.res?" · резерв":""}</option>`).join("")}</select></label>
    <label class="lbl">Часть<select data-k="share" id="share${i}">${sharesOf(unitOf(it)).map(k=>SHL[k]).map(v=>`<option value="${v}"${v===it.share?" selected":""}>${v||"целый"}</option>`).join("")}</select></label></div>
-  <p class="sum">${esc(it.cat)} · ${esc(it.area)} м²${it.floor?` · этаж ${esc(it.floor)}`:""} · номер ${esc(it.room)} · ${eur(it.full)}${it.fin?` · на окончание ${eur(it.fin)}`:""}</p>
+  <p class="sum">${esc(it.cat)} · ${esc(String(it.area).replace(".",","))} м²${it.floor?` · этаж ${esc(it.floor)}`:""} · номер ${esc(it.room)} · ${eur(it.full)}${it.fin?` · на окончание ${eur(it.fin)}`:""}</p>
   <label class="tog"><input type="checkbox" data-k="manual" id="manual${i}" ${it.manual?"checked":""}>Все цифры вручную</label>
   ${it.manual?`<div class="man"><div class="grid2">${F(i,"cat","Категория",it.cat)}${F(i,"area","Площадь, м²",it.area)}</div>
    <div class="grid2">${F(i,"floor","Этаж",it.floor)}${F(i,"room","Номер",it.room)}</div>
@@ -411,7 +411,7 @@ function fromKp(k){const notes=[];let skipped=0,dup=0;const on=kpOnSlide();const
  k.items.forEach(x=>{if(!OBJ[x.o]){skipped++;return}
   if(on.has(kpKey(x))){dup++;return}on.add(kpKey(x));
   const inList=avail(x.o).some(v=>v.id===x.u),it=mk(x.o,inList?x.u:firstOf(x.o),x.share);
-  if(!inList||x.manual){Object.assign(it,{manual:true,u:x.u,cat:x.cat||"",area:x.area||"",room:x.room||"",floor:x.floor||"",full:Math.round(x.price)||0,fin:Math.round(x.fin)||0});
+  if(!inList||x.manual){Object.assign(it,{manual:true,u:x.u,cat:x.cat||"",area:String(x.area||"").replace(".",","),room:x.room||"",floor:x.floor||"",full:Math.round(x.price)||0,fin:Math.round(x.fin)||0});
    if(!inList)notes.push(`${x.u} нет в текущем прайсе — цены взяты из КП`)}
   it.disc=+x.disc||0;it.discE=!!x.discE;if(+x.gd)it.gd=+x.gd;if(+x.itc)it.itc=+x.itc;
   if(S.pay==="inst"&&x.pay==="inst"){it.pv=+x.pv||30;it.months=+x.months||it.months;it.promo=!!x.promo}
