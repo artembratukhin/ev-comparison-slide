@@ -145,6 +145,14 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .chips span{border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:10px;font:500 14px/1 var(--m);color:#fff;white-space:nowrap}
 /* 2 и 3 карточки — по макетам Figma «Рассрочка 2/3 карточки» */
 .n2 .cards{top:165px;height:801px}.n3 .cards{top:148px;height:846px}
+/* у всех карточек нет плашек: карточки ниже, под ними общие преимущества */
+.slide.nochips .cards{height:783px}.slide.n2.nochips .cards{height:771px}.slide.n3.nochips .cards{height:776px}
+.slide.nochips .chips{display:none}
+.common{position:absolute;left:80px;right:80px;top:956px;display:flex;justify-content:center;gap:16px;white-space:nowrap}
+.slide.n2 .common{top:962px}.slide.n3 .common{top:950px}
+.common span{border:1.5px solid rgba(255,255,255,.3);border-radius:30px;padding:12px 22px;font:500 17px/1 var(--m);color:#fff;background:rgba(6,32,42,.55)}
+.common b{color:#d3af7d;font-weight:700;margin-right:8px}
+.slide.gl .common span{border-color:rgba(220,184,130,.45);color:#eadcca;background:rgba(34,0,10,.6)}.slide.gl .common b{color:#dcb882}
 .n2 .pr,.n3 .pr{height:130px}
 .n2 .ph .nm,.n3 .ph .nm{font-size:30px;letter-spacing:1.2px}
 .n2 .rows,.n3 .rows{gap:15px}.n2 .rw,.n3 .rw{height:21px}
@@ -255,8 +263,10 @@ function infoRows(it,n){
  const c=[rm,fl,sh].filter(Boolean); // в макетах на 2–3 карточки: номер, затем этаж
  return`<div class="ir">${a.join("")}${c.join("")}</div>`;
 }
+// общие преимущества проектов (по УТП) — показываются, когда у всех объектов нет своих плашек
+const COMMON=["Все условия — в договоре, заверенном в Минюсте Грузии","Опция обратного выкупа","Управление — Aimbridge Hospitality","Отдых по программе ITC — с момента покупки"];
 function slideHTML(){
- const n=S.items.length,B=badges(),allGL=S.items.every(i=>OBJ[i.o].gl);
+ const n=S.items.length,B=badges(),allGL=S.items.every(i=>OBJ[i.o].gl),noChips=S.items.every(it=>!chipList(it).length);
  let order=S.items.map((_,i)=>i);if(S.hl>=0&&S.hl<n){order=order.filter(i=>i!==S.hl);order.push(S.hl)}
  const dl=S.deadline?S.deadline.split("-").reverse().join("."):"__.__.____";
  const cards=order.map(i=>{const it=S.items[i],m=calc(it),o=OBJ[it.o],hl=i===S.hl;
@@ -265,10 +275,11 @@ function slideHTML(){
    <div class="pr"><div class="p"><b>${eur(m.p)}</b>${m.p<it.full?`<s>${eur(it.full)}</s>`:""}</div><div class="inf">${infoRows(it,n)}</div></div>
    <div class="mt"><div class="rows">${rows(it,m)}</div><div class="chips">${chipList(it).map(c=>`<span class="gold">${esc(c)}</span>`).join("")}</div></div>
   </div></div></div>`}).join("");
- return`<div class="slide n${n}${allGL?" gl":""}">
+ return`<div class="slide n${n}${allGL?" gl":""}${noChips?" nochips":""}">
   <div class="ttl">Персональная подборка - Условия подобраны под вас</div>
   ${allGL?'<img class="glflag" src="img/gl_flag.svg" alt="WorldHotels Luxury">':'<img class="lg" src="img/wg_logo.png" alt="Wyndham Grand Batumi Gonio">'}
   <div class="cards">${cards}</div>
+  ${noChips?`<div class="common">${COMMON.map(c=>`<span><b>✓</b>${esc(c)}</span>`).join("")}</div>`:""}
   <div class="foot">Специальные условия действуют только до ${esc(dl)}</div></div>`;
 }
 
