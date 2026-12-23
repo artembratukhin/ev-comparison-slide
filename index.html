@@ -140,7 +140,7 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .ir span{flex:none;display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border-radius:10px;padding:0 10px;white-space:nowrap;font-size:15px;line-height:1}
 .ir i{font:500 15px var(--m);font-style:normal;opacity:.8}
 .ir b{font-weight:500;letter-spacing:.6px}
-.ir.tight{gap:6px}.ir.tight span{padding:0 7px;gap:4px}.ir.tight i{font-size:13.5px}.ir.tight b{letter-spacing:.2px}.ir.squeeze span{flex:0 1 auto;min-width:0;overflow:hidden}
+.irt .ir{gap:6px}.irt .ir span{padding:0 7px;gap:4px}.irt .ir i{font-size:13.5px}.irt .ir b{letter-spacing:.2px}.ir.squeeze span{flex:0 1 auto;min-width:0;overflow:hidden}
 .ir sup{font:400 10px var(--m);vertical-align:6px;margin-left:1px}
 .mt{flex:1;display:flex;flex-direction:column;gap:20px;padding:20px;background:linear-gradient(180deg,#20424f,#112830)}
 .rows{display:flex;flex-direction:column;gap:10px}
@@ -316,15 +316,20 @@ function fitPrices(root){const sl=root.querySelector(".slide");if(!sl)return;sl.
  sl.style.setProperty("--pk",k.toFixed(4))}
 // общая строка: по галочке — всегда; иначе — если у каждой карточки свои плашки помещаются в одну строку
 let CM=false;
-// строка характеристик всё ещё не помещается — сначала плотнее, в крайнем случае плашки сжимаются
-function tightRows(root){root.querySelectorAll(".ir").forEach(r=>{if(r.scrollWidth>r.clientWidth+1){r.classList.add("tight");if(r.scrollWidth>r.clientWidth+1)r.classList.add("squeeze")}})}
+// строка характеристик не помещается — плотнее у всех карточек; в крайнем случае плашки сжимаются
+// порядок: блок в номер (409B) там, где тесно → если всё ещё тесно, плотнее у всех карточек сразу → в крайнем случае сжать плашки
+let IRT=false;const overR=r=>r.scrollWidth>r.clientWidth+1;
+function fitRows(fr){IRT=false;const R=()=>[...fr.querySelectorAll(".ir")];
+ R().forEach(r=>{if(r.querySelector(".blk")&&overR(r))BLKIN.add(+r.closest(".cw").dataset.i)});
+ if(BLKIN.size){fr.innerHTML=slideHTML(CM);fitPrices(fr)}
+ if(R().some(overR)){IRT=true;fr.querySelector(".slide").classList.add("irt")}
+ R().filter(overR).forEach(r=>r.classList.add("squeeze"))}
+function tightRows(root){if(IRT)root.querySelector(".slide")?.classList.add("irt");[...root.querySelectorAll(".ir")].filter(overR).forEach(r=>r.classList.add("squeeze"))}
 function chipsOneRow(root){return[...root.querySelectorAll(".chips")].every(b=>new Set([...b.children].map(c=>c.offsetTop)).size<=1)}
 function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));const fr=$("frame");
  BLKIN=new Set();fr.innerHTML=slideHTML(false);fitPrices(fr);CM=!!S.common||S.items.every(it=>!chipList(it).length)||chipsOneRow(fr);
  if(CM){fr.innerHTML=slideHTML(true);fitPrices(fr)}
- fr.querySelectorAll(".ir").forEach(r=>{if(r.querySelector(".blk")&&r.scrollWidth>r.clientWidth+1)BLKIN.add(+r.closest(".cw").dataset.i)});
- if(BLKIN.size){fr.innerHTML=slideHTML(CM);fitPrices(fr)}
- tightRows(fr);fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
+ fitRows(fr);fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
  S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
  const needMgr=API&&!MGR;$("pdf").disabled=!S.deadline||needMgr;$("pdfMsg").textContent=needMgr?"Укажите ваше имя — без него PDF не скачать.":S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
 
