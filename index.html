@@ -88,6 +88,8 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
       <div class="seg" id="paySeg"><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="full">100% оплата</button></div>
     </div>
     <label class="lbl">Специальные условия действуют до (обязательно)<input type="date" id="deadline"></label>
+    <label class="tog"><input type="checkbox" id="commonOn">Общие преимущества внизу — всегда</label>
+    <p class="note" style="margin-top:-6px">Свои преимущества у объектов тогда будут в одну строку. Без галочки общие появляются сами, когда хватает места.</p>
     <label class="lbl">Выделить объект (рамка и свечение, ставится последним справа)<select id="hl"></select></label>
     <div class="grid2"><button type="button" class="ghost" id="add">+ Объект</button><span class="note" id="cnt"></span></div>
   </div>
@@ -145,11 +147,15 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .chips span{border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:10px;font:500 14px/1 var(--m);color:#fff;white-space:nowrap}
 /* 2 и 3 карточки — по макетам Figma «Рассрочка 2/3 карточки» */
 .n2 .cards{top:165px;height:801px}.n3 .cards{top:148px;height:846px}
-/* у всех карточек нет плашек: карточки ниже, под ними общие преимущества */
-.slide.nochips .cards{height:783px}.slide.n2.nochips .cards{height:771px}.slide.n3.nochips .cards{height:776px}
+/* общие преимущества внизу: карточки короче, свои плашки — в одну строку */
+.slide.cmn .mt{gap:14px;padding-bottom:16px}.slide.cmn .chips{flex:none;max-height:39px}
+.slide.cmn .cards{height:808px}.slide.n2.cmn .cards,.slide.n3.cmn .cards{height:798px}.slide.n2.cmn .cards{top:150px}
+.common{position:absolute;left:80px;right:80px;top:970px;display:flex;justify-content:center;gap:12px;white-space:nowrap}
+.slide.n2 .common{top:964px}.slide.n3 .common{top:961px}
+/* у всех карточек нет плашек — ещё ниже */
+.slide.cmn.nochips .cards{height:783px}.slide.n2.cmn.nochips .cards{height:771px;top:165px}.slide.n3.cmn.nochips .cards{height:776px}
 .slide.nochips .chips{display:none}
-.common{position:absolute;left:80px;right:80px;top:956px;display:flex;justify-content:center;gap:12px;white-space:nowrap}
-.slide.n2 .common{top:962px}.slide.n3 .common{top:950px}
+.slide.nochips .common{top:956px}.slide.n2.nochips .common{top:962px}.slide.n3.nochips .common{top:950px}
 .common span{display:inline-flex;align-items:center;gap:9px;border:2px solid rgba(255,255,255,.85);border-radius:40px;padding:9px 20px 9px 14px;font:500 15.5px/1.1 var(--m);color:#fff;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.08) 55%,rgba(255,255,255,.24))}
 .common svg{width:16px;height:16px;flex:0 0 16px}
 .slide.gl .common span{border-color:rgba(220,184,130,.85);color:#f3e6e0;background:linear-gradient(90deg,rgba(220,184,130,.03),rgba(220,184,130,.08) 55%,rgba(220,184,130,.22))}.slide.gl .common svg{color:#dcb882}
@@ -266,8 +272,8 @@ function infoRows(it,n){
 // общие преимущества проектов (по УТП) — показываются, когда у всех объектов нет своих плашек
 const COMMON=["Все условия прописаны в договоре и заверены в Министерстве юстиции Грузии","Опция обратного выкупа","Управление — Aimbridge Hospitality","Отдых по программе ITC — с момента покупки"];
 const SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z" fill="currentColor"/></svg>';
-function slideHTML(){
- const n=S.items.length,B=badges(),allGL=S.items.every(i=>OBJ[i.o].gl),noChips=S.items.every(it=>!chipList(it).length);
+function slideHTML(cmn){
+ const n=S.items.length,B=badges(),allGL=S.items.every(i=>OBJ[i.o].gl),noChips=S.items.every(it=>!chipList(it).length);cmn=cmn||noChips||!!S.common;
  let order=S.items.map((_,i)=>i);if(S.hl>=0&&S.hl<n){order=order.filter(i=>i!==S.hl);order.push(S.hl)}
  const dl=S.deadline?S.deadline.split("-").reverse().join("."):"__.__.____";
  const cards=order.map(i=>{const it=S.items[i],m=calc(it),o=OBJ[it.o],hl=i===S.hl;
@@ -276,11 +282,11 @@ function slideHTML(){
    <div class="pr"><div class="p"><b>${eur(m.p)}</b>${m.p<it.full?`<s>${eur(it.full)}</s>`:""}</div><div class="inf">${infoRows(it,n)}</div></div>
    <div class="mt"><div class="rows">${rows(it,m)}</div><div class="chips">${chipList(it).map(c=>`<span class="gold">${esc(c)}</span>`).join("")}</div></div>
   </div></div></div>`}).join("");
- return`<div class="slide n${n}${allGL?" gl":""}${noChips?" nochips":""}">
+ return`<div class="slide n${n}${allGL?" gl":""}${cmn?" cmn":""}${noChips?" nochips":""}">
   <div class="ttl">Персональная подборка - Условия подобраны под вас</div>
   ${allGL?'<img class="glflag" src="img/gl_flag.svg" alt="WorldHotels Luxury">':'<img class="lg" src="img/wg_logo.png" alt="Wyndham Grand Batumi Gonio">'}
   <div class="cards">${cards}</div>
-  ${noChips?`<div class="common">${COMMON.map(c=>`<span>${SPARK}${esc(c)}</span>`).join("")}</div>`:""}
+  ${cmn?`<div class="common">${COMMON.map(c=>`<span>${SPARK}${esc(c)}</span>`).join("")}</div>`:""}
   <div class="foot">Специальные условия действуют только до ${esc(dl)}</div></div>`;
 }
 
@@ -294,7 +300,12 @@ function fitPrices(root){const sl=root.querySelector(".slide");if(!sl)return;sl.
  sl.querySelectorAll(".pr").forEach(pr=>{const p=pr.querySelector(".p"),cs=getComputedStyle(pr),av=pr.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-4;
   const need=[...p.children].reduce((a,c)=>a+c.offsetWidth,0)+parseFloat(getComputedStyle(p).columnGap||0)*(p.children.length-1);if(need>av)k=Math.min(k,av/need)});
  sl.style.setProperty("--pk",k.toFixed(4))}
-function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));$("frame").innerHTML=slideHTML();fitPrices($("frame"));fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
+// общая строка: по галочке — всегда; иначе — если у каждой карточки свои плашки помещаются в одну строку
+let CM=false;
+function chipsOneRow(root){return[...root.querySelectorAll(".chips")].every(b=>new Set([...b.children].map(c=>c.offsetTop)).size<=1)}
+function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));const fr=$("frame");
+ fr.innerHTML=slideHTML(false);fitPrices(fr);CM=!!S.common||S.items.every(it=>!chipList(it).length)||chipsOneRow(fr);
+ if(CM){fr.innerHTML=slideHTML(true);fitPrices(fr)}fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
  S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
  const needMgr=API&&!MGR;$("pdf").disabled=!S.deadline||needMgr;$("pdfMsg").textContent=needMgr?"Укажите ваше имя — без него PDF не скачать.":S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
 
@@ -302,7 +313,7 @@ const F=(i,k,l,v,x="")=>`<label class="lbl">${l}<input data-k="${k}" id="${k}${i
 function panel(){
  const n=S.items.length;$("cnt").textContent=`Объектов: ${n} из 4`;$("add").disabled=n>=4;
  [...$("paySeg").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.pay));
- $("deadline").value=S.deadline;
+ $("deadline").value=S.deadline;$("commonOn").checked=!!S.common;
  $("hl").innerHTML=`<option value="-1">Не выделять</option>`+S.items.map((it,i)=>`<option value="${i}"${i===S.hl?" selected":""}>${esc(OBJ[it.o].name.replace("Wyndham Grand Batumi Gonio. ",""))} · ${esc(unitLbl(it))}</option>`).join("");
  $("objs").innerHTML=S.items.map((it,i)=>{const m=calc(it);return`<div class="box obj" data-i="${i}">
   <div class="objh"><b>Объект ${i+1}</b>${n>2?`<button type="button" class="ghost" data-del="${i}">Убрать</button>`:""}</div>
@@ -329,6 +340,7 @@ function snap(){try{window.claude?.hot?.snapshot(()=>S)}catch(e){}}
 
 $("paySeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pay=b.dataset.v;all()});
 $("deadline").addEventListener("input",e=>{S.deadline=e.target.value;render();snap()});
+$("commonOn").addEventListener("change",e=>{S.common=e.target.checked;render();snap()});
 $("hl").addEventListener("change",e=>{S.hl=+e.target.value;render();snap()});
 $("add").addEventListener("click",()=>{if(S.items.length>=4)return;S.items.push(mk("fc",firstOf("fc")));all()});
 $("objs").addEventListener("click",e=>{
@@ -356,7 +368,7 @@ $("pdf").addEventListener("click",async()=>{
  const msg=$("pdfMsg");if(!S.deadline||(API&&!MGR))return;msg.textContent="Готовлю PDF…";
  try{
   const dl=await window.claude?.use?.("downloads");
-  const host=$("exportHost");host.innerHTML=slideHTML();fitPrices(host);const sl=host.firstElementChild;
+  const host=$("exportHost");host.innerHTML=slideHTML(CM);fitPrices(host);const sl=host.firstElementChild;
   await document.fonts.ready;await Promise.all([...sl.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   fitPrices(host);await new Promise(r=>requestAnimationFrame(r));hideOverflow(sl);
   const cv=await html2canvas(sl,{scale:2,backgroundColor:"#0e2b35",logging:false});host.innerHTML="";
