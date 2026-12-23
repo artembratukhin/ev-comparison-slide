@@ -137,9 +137,10 @@ h1{font-size:22px;margin:0 0 2px;line-height:1.15}
 .pr .p s{font-size:calc(20px*var(--pk,1));letter-spacing:.8px;opacity:.8}
 .inf{display:grid;gap:10px}
 .ir{display:flex;gap:10px;height:35px}
-.ir span{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border-radius:10px;padding:0 10px;white-space:nowrap;font-size:15px;line-height:1}
+.ir span{flex:none;display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border-radius:10px;padding:0 10px;white-space:nowrap;font-size:15px;line-height:1}
 .ir i{font:500 15px var(--m);font-style:normal;opacity:.8}
 .ir b{font-weight:500;letter-spacing:.6px}
+.ir.tight{gap:6px}.ir.tight span{padding:0 7px;gap:4px}.ir.tight i{font-size:13.5px}.ir.tight b{letter-spacing:.2px}.ir.squeeze span{flex:0 1 auto;min-width:0;overflow:hidden}
 .ir sup{font:400 10px var(--m);vertical-align:6px;margin-left:1px}
 .mt{flex:1;display:flex;flex-direction:column;gap:20px;padding:20px;background:linear-gradient(180deg,#20424f,#112830)}
 .rows{display:flex;flex-direction:column;gap:10px}
@@ -227,10 +228,13 @@ function applyUnit(it,resetTerms){
  it.u=x.id;const ks=sharesOf(x);if(!ks.includes(SHK[it.share]))it.share=SHL[ks[0]];
  const sp=(x.shares||{})[SHK[it.share]]||{price:x.price,final:x.final};
  it.cat=x.cat;it.area=x.area?String(x.area).replace(".",","):"";it.full=Math.round(sp.price);it.fin=Math.round(sp.final||0);
- const p=parseRoom(x.id,OBJ[it.o].kind);it.floor=p.floor;it.room=p.room;
+ const p=parseRoom(x.id,OBJ[it.o].kind);it.floor=x.floor||p.floor;it.room=x.room||p.room;it.block=x.block||p.block;
  const d=dirOf(it);it.rci=d.rci||0;if(resetTerms!==false){it.gd=d.gd||10;it.itc=stdItc(it)}}
-function parseRoom(u,kind){const s=String(u).replace(/\D/g,"");if(kind==="house"||s.length<3)return{floor:"",room:s.replace(/^0+/,"")};
- return s.length===3?{floor:s[0],room:String(+s.slice(1))}:{floor:String(+s.slice(0,2)),room:String(+s.slice(2))}}
+// номер — полный (409, 2018); этаж — первая цифра у трёхзначных, первые две у четырёхзначных; блок — буква в конце (Grand Life, Family Club)
+function parseRoom(u,kind){const t=String(u).trim(),bm=t.match(/^([\d-]+)\s*([A-Za-zА-Яа-я])$/),block=kind==="house"?"":(bm?bm[2].toUpperCase():"");
+ const base=bm?bm[1]:t;if(kind!=="house"&&/^\d+-\d+$/.test(base))return{floor:base.split("-")[0],room:base,block}; // Family Club: 1-2A — этаж 1, номер 1-2
+ const s=t.replace(/\D/g,"");if(kind==="house"||s.length<3)return{floor:"",room:s.replace(/^0+/,""),block};
+ return{floor:s.length===3?s[0]:String(+s.slice(0,2)),room:String(+s),block}}
 function firstOf(o,pref,share){const L=avail(o);return(L.find(u=>u.id===pref)||L[0]||{}).id}
 
 let S={pay:"inst",deadline:"",hl:-1,items:[]};
@@ -268,12 +272,15 @@ function rows(it,m){
 const days0=n=>`<span class="v">${esc(n)}</span><span class="u">${plural(+n,"месяц","месяца","месяцев")}</span>`;
 function chipList(it){return it.chips.filter(c=>CHIPS[c]&&!(c==="benefit"&&!(priceOf(it)<it.full))&&!(c==="promo"&&(S.pay!=="inst"||!it.promo))&&!(c==="itc"&&!(+it.itc>stdItc(it)))).map(c=>CHIPS[c](it)).concat((it.custom||[]).filter(Boolean))}
 
-function infoRows(it,n){
+// если строка с блоком не помещается в карточку — блок пишется в номере (409B)
+let BLKIN=new Set();
+function infoRows(it,n,i){
  const a=[`<span><i>${esc(it.cat)}</i></span>`,it.area?`<span><i>площадь:</i><b>${esc(String(it.area).replace(".",","))} м<sup>2</sup></b></span>`:""].filter(Boolean);
- const fl=it.floor?`<span><i>этаж:</i><b>${esc(it.floor)}</b></span>`:"",rm=it.room?`<span><i>номер:</i><b>${esc(it.room)}</b></span>`:"",sh=it.share?`<span><i>часть:</i><b>${esc(it.share)}</b></span>`:"";
- const b=[fl,rm,sh].filter(Boolean);
+ const inN=it.block&&BLKIN.has(i),bk=it.block&&!inN?`<span class="blk"><i>блок:</i><b>${esc(it.block)}</b></span>`:"";
+ const fl=it.floor?`<span><i>этаж:</i><b>${esc(it.floor)}</b></span>`:"",rm=it.room?`<span><i>номер:</i><b>${esc(it.room)}${inN?esc(it.block):""}</b></span>`:"",sh=it.share?`<span><i>часть:</i><b>${esc(it.share)}</b></span>`:"";
+ const b=[bk,fl,rm,sh].filter(Boolean);
  if(n===4)return`<div class="ir">${a.join("")}</div><div class="ir">${b.join("")}</div>`;
- const c=[rm,fl,sh].filter(Boolean); // в макетах на 2–3 карточки: номер, затем этаж
+ const c=[bk,rm,fl,sh].filter(Boolean); // в макетах на 2–3 карточки: номер, затем этаж; блок — первым
  return`<div class="ir">${a.join("")}${c.join("")}</div>`;
 }
 // общие преимущества проектов (по УТП) — показываются, когда у всех объектов нет своих плашек
@@ -286,7 +293,7 @@ function slideHTML(cmn){
  const cards=order.map(i=>{const it=S.items[i],m=calc(it),o=OBJ[it.o],hl=i===S.hl;
   return`<div class="cw${hl?" hl":""}" data-i="${i}">${hl?glowHTML():""}<div class="bd"><div class="card">
    <div class="ph" style="background-image:url('${o.img}')"><div class="sh"></div><div class="badge">${esc(B[i])}</div><div class="nm">${o.nm}</div></div>
-   <div class="pr"><div class="p"><b>${eur(m.p)}</b>${m.p<it.full?`<s>${eur(it.full)}</s>`:""}</div><div class="inf">${infoRows(it,n)}</div></div>
+   <div class="pr"><div class="p"><b>${eur(m.p)}</b>${m.p<it.full?`<s>${eur(it.full)}</s>`:""}</div><div class="inf">${infoRows(it,n,i)}</div></div>
    <div class="mt"><div class="rows">${rows(it,m)}</div><div class="chips">${chipList(it).map(c=>`<span class="gold">${esc(c)}</span>`).join("")}</div></div>
   </div></div></div>`}).join("");
  return`<div class="slide n${n}${allGL?" gl":""}${cmn?" cmn":""}${noChips?" nochips":""}">
@@ -309,10 +316,15 @@ function fitPrices(root){const sl=root.querySelector(".slide");if(!sl)return;sl.
  sl.style.setProperty("--pk",k.toFixed(4))}
 // общая строка: по галочке — всегда; иначе — если у каждой карточки свои плашки помещаются в одну строку
 let CM=false;
+// строка характеристик всё ещё не помещается — сначала плотнее, в крайнем случае плашки сжимаются
+function tightRows(root){root.querySelectorAll(".ir").forEach(r=>{if(r.scrollWidth>r.clientWidth+1){r.classList.add("tight");if(r.scrollWidth>r.clientWidth+1)r.classList.add("squeeze")}})}
 function chipsOneRow(root){return[...root.querySelectorAll(".chips")].every(b=>new Set([...b.children].map(c=>c.offsetTop)).size<=1)}
 function render(){document.documentElement.classList.toggle("proj-gl",S.items.every(i=>OBJ[i.o].gl));const fr=$("frame");
- fr.innerHTML=slideHTML(false);fitPrices(fr);CM=!!S.common||S.items.every(it=>!chipList(it).length)||chipsOneRow(fr);
- if(CM){fr.innerHTML=slideHTML(true);fitPrices(fr)}fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
+ BLKIN=new Set();fr.innerHTML=slideHTML(false);fitPrices(fr);CM=!!S.common||S.items.every(it=>!chipList(it).length)||chipsOneRow(fr);
+ if(CM){fr.innerHTML=slideHTML(true);fitPrices(fr)}
+ fr.querySelectorAll(".ir").forEach(r=>{if(r.querySelector(".blk")&&r.scrollWidth>r.clientWidth+1)BLKIN.add(+r.closest(".cw").dataset.i)});
+ if(BLKIN.size){fr.innerHTML=slideHTML(CM);fitPrices(fr)}
+ tightRows(fr);fit();requestAnimationFrame(()=>{const w=hideOverflow($("frame"));
  S.items.forEach((_,i)=>{const e=$("w"+i);if(e)e.textContent=w[i]?`Не помещается преимуществ: ${w[i]} — они скрыты на слайде.`:""})});
  const needMgr=API&&!MGR;$("pdf").disabled=!S.deadline||needMgr;$("pdfMsg").textContent=needMgr?"Укажите ваше имя — без него PDF не скачать.":S.deadline?"":"Заполните дату — без неё слайд не выгружается.";}
 
@@ -332,10 +344,10 @@ function panel(){
   <label class="lbl">Объект<select data-k="o" id="o${i}">${Object.entries(OBJ).map(([k,v])=>`<option value="${k}"${k===it.o?" selected":""}>${esc(v.name)}</option>`).join("")}</select></label>
   <div class="grid2"><label class="lbl">Юнит<select data-k="u" id="u${i}">${avail(it.o).map(x=>`<option value="${esc(x.id)}"${x.id===it.u?" selected":""}>${esc(x.id)}${x.cat?" · "+esc(x.cat):""}${x.area?" · "+esc(String(x.area).replace(".",","))+" м²":""}${x.res?" · резерв":""}</option>`).join("")}</select></label>
    <label class="lbl">Часть<select data-k="share" id="share${i}">${sharesOf(unitOf(it)).map(k=>SHL[k]).map(v=>`<option value="${v}"${v===it.share?" selected":""}>${v||"целый"}</option>`).join("")}</select></label></div>
-  <p class="sum">${esc(it.cat)} · ${esc(String(it.area).replace(".",","))} м²${it.floor?` · этаж ${esc(it.floor)}`:""} · номер ${esc(it.room)} · ${eur(it.full)}${it.fin?` · на окончание ${eur(it.fin)}`:""}</p>
+  <p class="sum">${esc(it.cat)} · ${esc(String(it.area).replace(".",","))} м²${it.block?` · блок ${esc(it.block)}`:""}${it.floor?` · этаж ${esc(it.floor)}`:""} · номер ${esc(it.room)} · ${eur(it.full)}${it.fin?` · на окончание ${eur(it.fin)}`:""}</p>
   <label class="tog"><input type="checkbox" data-k="manual" id="manual${i}" ${it.manual?"checked":""}>Все цифры вручную</label>
   ${it.manual?`<div class="man"><div class="grid2">${F(i,"cat","Категория",it.cat)}${F(i,"area","Площадь, м²",it.area)}</div>
-   <div class="grid2">${F(i,"floor","Этаж",it.floor)}${F(i,"room","Номер",it.room)}</div>
+   ${OBJ[it.o].kind==="house"?`<div class="grid2">${F(i,"room","Номер",it.room)}<span></span></div>`:`<div class="grid3">${["gl","fc"].includes(it.o)?F(i,"block","Блок",it.block||""):""}${F(i,"floor","Этаж",it.floor)}${F(i,"room","Номер",it.room)}</div>`}
    <div class="grid2">${F(i,"full","Цена, €",it.full,'inputmode="numeric"')}${F(i,"fin","Цена на окончание, €",it.fin||"",'inputmode="numeric"'+(it.o==="sky"?' disabled placeholder="у Sky Castle — от 30% в год"':""))}</div>
    <div class="grid2">${F(i,"rci","Дни RCI",it.rci,'inputmode="numeric"')}<span></span></div></div>`:""}
   <div class="grid2"><label class="lbl">Скидка<span class="dsc"><input data-k="disc" id="disc${i}" value="${esc(it.disc||"")}" inputmode="decimal" placeholder="0"><select data-k="discE" id="discE${i}" aria-label="Единица скидки"><option value=""${it.discE?"":" selected"}>%</option><option value="1"${it.discE?" selected":""}>€</option></select></span></label>${F(i,"gd","ГД, %",it.gd,'inputmode="decimal"')}</div>
@@ -383,7 +395,7 @@ $("pdf").addEventListener("click",async()=>{
  const msg=$("pdfMsg");if(!S.deadline||(API&&!MGR))return;msg.textContent="Готовлю PDF…";
  try{
   const dl=await window.claude?.use?.("downloads");
-  const host=$("exportHost");host.innerHTML=slideHTML(CM);fitPrices(host);const sl=host.firstElementChild;
+  const host=$("exportHost");host.innerHTML=slideHTML(CM);fitPrices(host);tightRows(host);const sl=host.firstElementChild;
   await document.fonts.ready;await Promise.all([...sl.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   fitPrices(host);await new Promise(r=>requestAnimationFrame(r));hideOverflow(sl);
   const cv=await html2canvas(sl,{scale:2,backgroundColor:"#0e2b35",logging:false});host.innerHTML="";
@@ -450,7 +462,7 @@ function fromKp(k){const notes=[];let skipped=0,dup=0;const on=kpOnSlide();const
  k.items.forEach(x=>{if(!OBJ[x.o]){skipped++;return}
   if(on.has(kpKey(x))){dup++;return}on.add(kpKey(x));
   const inList=avail(x.o).some(v=>v.id===x.u),it=mk(x.o,inList?x.u:firstOf(x.o),x.share);
-  if(!inList||x.manual){Object.assign(it,{manual:true,u:x.u,cat:x.cat||"",area:String(x.area||"").replace(".",","),room:x.room||"",floor:x.floor||"",full:Math.round(x.price)||0,fin:Math.round(x.fin)||0});
+  if(!inList||x.manual){Object.assign(it,{manual:true,u:x.u,cat:x.cat||"",area:String(x.area||"").replace(".",","),...(({floor,room,block})=>({floor:x.manual&&x.floor?x.floor:floor,room,block}))(parseRoom(x.u,OBJ[x.o].kind)),full:Math.round(x.price)||0,fin:Math.round(x.fin)||0});
    if(!inList)notes.push(`${x.u} нет в текущем прайсе — цены взяты из КП`)}
   it.disc=+x.disc||0;it.discE=!!x.discE;if(+x.gd)it.gd=+x.gd;if(+x.itc)it.itc=+x.itc;
   if(S.pay==="inst"&&x.pay==="inst"){it.pv=+x.pv||30;it.months=+x.months||it.months;it.promo=!!x.promo}

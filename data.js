@@ -43,7 +43,7 @@ function parse(R){
  if(!U.sky.some(u=>u.status))U.sky.forEach(u=>{u.free=true});
  const LAT=v=>String(v||"").trim().toUpperCase().replace(/А/g,"A").replace(/[БВ]/g,"B");
  U.gl=(R.gl||[]).filter(r=>/^\d+$/.test(String(r[2]||"").trim())).map(r=>{const id=String(r[2]).trim()+LAT(r[4]);
-  return mk("gl",id,{cat:r[7]||"",area:toNum(r[13]),block:LAT(r[4]),price:toNum(r[16]),status:r[21]||""})}).filter(has);
+  return mk("gl",id,{cat:r[7]||"",area:toNum(r[13]),block:LAT(r[4]),room:String(r[2]||"").trim(),floor:String(r[3]||"").trim(),price:toNum(r[16]),status:r[21]||""})}).filter(has);
  for(const[obj,name]of Object.entries(NAME)){
   Object.keys(P).filter(k=>k.startsWith(name+"|")&&Object.keys(P[k]).some(sh=>sh!=="1000")).forEach(k=>{const id=k.slice(name.length+1);
    if(!U[obj].some(u=>u.id===id))U[obj].push({id,cat:"",area:0,price:(P[k]["1000"]||{}).price||0,final:(P[k]["1000"]||{}).final||0,shares:P[k],status:"только части",free:true,res:false,partsOnly:true})});
